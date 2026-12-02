@@ -24,14 +24,14 @@ plugins:
   # Generates <base>_slimrpc.ts (client stub, group stub, servicer interface,
   # handler adapters, and registration function).
   # Requires `protoc-gen-slimrpc-node` on PATH:
-  #   cargo install --locked --version 3.0.0 agntcy-protoc-slimrpc-plugin --bin protoc-gen-slimrpc-node
+  #   cargo install --locked --version 3.1.0 agntcy-protoc-slimrpc-plugin --bin protoc-gen-slimrpc-node
   - local: protoc-gen-slimrpc-node
     out: src/types/v1
     opt:
-      # bindings_import defaults to "@agntcy/slim-bindings". Bindings 2.0+ put
-      # the slimrpc API into a second UniFFI namespace (`slim_rpc`) that the
-      # package's root type entry does not re-export, so the stubs are pointed
-      # at src/slimBindings.ts, which merges both namespaces back together.
+      # bindings_import defaults to "@agntcy/slim-bindings". The stubs are
+      # pointed at src/slimBindings.ts instead so that their emitted
+      # declarations stay resolvable for node16/nodenext consumers, which
+      # cannot see through the bindings' extensionless root re-exports.
       - bindings_import=../../slimBindings.js
   # Generates <base>_pb.ts (protobuf-es v2 message types + schemas).
   - remote: buf.build/bufbuild/es:v2.12.1

@@ -5,6 +5,8 @@
  * End-to-end proof: an A2A message round-trips over SLIM. Stands up an
  * in-process SLIM node, an echo agent served through {@link SRPCHandler}, and a
  * client built with {@link createSlimClient}, then asserts the echoed reply.
+ * A second "ticker" agent streams for a long time, to check that a client
+ * leaving a stream early cancels the call on the server.
  *
  * The server and client apps share a single broker connection here because
  * everything runs in one process on the global SLIM service; separate processes
@@ -22,10 +24,14 @@ import {
 import {
   AgentCard,
   SendMessageRequest,
+  StreamResponse,
   type Message,
-  type StreamResponse,
 } from '@a2a-js/sdk';
-import { DefaultRequestHandler, InMemoryTaskStore } from '@a2a-js/sdk/server';
+import {
+  DefaultRequestHandler,
+  InMemoryTaskStore,
+  type A2ARequestHandler,
+} from '@a2a-js/sdk/server';
 import {
   createSlimClient,
   initializeSlim,
@@ -57,7 +63,67 @@ const agentCard = AgentCard.fromJSON({
   skills: [{ id: 'echo', name: 'Echo', description: 'Echoes text.', tags: ['echo'] }],
 });
 
+const TICKER = 'ticker_agent';
+const TICKS = 200;
+const TICK_MS = 50;
+
+const tickerCard = AgentCard.fromJSON({
+  ...(AgentCard.toJSON(agentCard) as object),
+  name: 'Ticker Agent',
+  supportedInterfaces: [
+    {
+      url: `agntcy/demo/${TICKER}`,
+      protocolBinding: 'slimrpc',
+      protocolVersion: '1.0',
+    },
+  ],
+});
+
+/** Server-side state of the ticker's stream, read by the cancellation test. */
+const ticker = {
+  sent: 0,
+  closed: undefined as Promise<void> | undefined,
+};
+
+/**
+ * A request handler whose `sendMessageStream` yields {@link TICKS} messages,
+ * one every {@link TICK_MS} ms, and records in {@link ticker} how many it sent
+ * and when the generator was torn down. Everything else is a real handler.
+ */
+function tickerHandler(): A2ARequestHandler {
+  const inner = new DefaultRequestHandler(
+    tickerCard,
+    new InMemoryTaskStore(),
+    new EchoAgentExecutor(),
+  );
+  let markClosed!: () => void;
+  ticker.closed = new Promise((resolve) => (markClosed = resolve));
+  return new Proxy(inner, {
+    get(target, prop, receiver) {
+      if (prop !== 'sendMessageStream') return Reflect.get(target, prop, receiver);
+      return async function* (): AsyncGenerator<StreamResponse, void, undefined> {
+        try {
+          for (let i = 0; i < TICKS; i++) {
+            yield StreamResponse.fromJSON({
+              message: {
+                messageId: randomUUID(),
+                role: 'ROLE_AGENT',
+                parts: [{ text: `tick ${i}` }],
+              },
+            });
+            ticker.sent++;
+            await sleep(TICK_MS);
+          }
+        } finally {
+          markClosed();
+        }
+      };
+    },
+  });
+}
+
 let server: ServerLike;
+let tickerServer: ServerLike;
 let clientApp: AppLike;
 let clientConnId: bigint;
 
@@ -88,6 +154,14 @@ beforeAll(async () => {
   registerSlimA2AHandler(server, new SRPCHandler(agentCard, requestHandler));
   server.serveAsync().catch((err) => console.error('serve error', err));
 
+  // Ticker app + slimrpc service.
+  const tickerName = new Name('agntcy', 'demo', TICKER);
+  const tickerApp = service.createAppWithSecret(tickerName, SECRET);
+  await tickerApp.subscribeAsync(tickerName, clientConnId);
+  tickerServer = Server.newWithConnection(tickerApp, tickerName, clientConnId);
+  registerSlimA2AHandler(tickerServer, new SRPCHandler(tickerCard, tickerHandler()));
+  tickerServer.serveAsync().catch((err) => console.error('serve error', err));
+
   // Client app on the same connection.
   const clientName = new Name('agntcy', 'demo', 'client');
   clientApp = service.createAppWithSecret(clientName, SECRET);
@@ -97,10 +171,12 @@ beforeAll(async () => {
 }, 30_000);
 
 afterAll(async () => {
-  try {
-    await server?.shutdownAsync();
-  } catch {
-    // ignore shutdown races
+  for (const s of [server, tickerServer]) {
+    try {
+      await s?.shutdownAsync();
+    } catch {
+      // ignore shutdown races
+    }
   }
 });
 
@@ -133,5 +209,26 @@ describe('echo agent over SLIM', () => {
       .flatMap((m) => m.parts)
       .map((p) => (p.content?.$case === 'text' ? p.content.value : ''));
     expect(texts).toContain('streamed hi');
+  }, 30_000);
+
+  it('cancels the call on the server when the client leaves a stream early', async () => {
+    const client = await createSlimClient(clientApp, clientConnId, tickerCard);
+
+    let received = 0;
+    for await (const _event of client.sendMessageStream(makeRequest('tick'))) {
+      received++;
+      break;
+    }
+    expect(received).toBe(1);
+
+    // Left running, the server would take TICKS * TICK_MS (10 s) to finish.
+    // Cancelled, it stops within a tick or two; before slimrpc stream
+    // cancellation it kept sending until something else closed the call.
+    const closed = await Promise.race([
+      ticker.closed!.then(() => true),
+      sleep(3_000).then(() => false),
+    ]);
+    expect(closed).toBe(true);
+    expect(ticker.sent).toBeLessThanOrEqual(10);
   }, 30_000);
 });
