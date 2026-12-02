@@ -112,16 +112,17 @@ public final class ClientMain {
      */
     private static String demoStreaming(SlimA2AClient client) throws Exception {
         header("SendStreamingMessage (unary -> stream)");
-        var stream = A2AEventStream.of(
-                client.sendStreamingMessage(textParams("stream: one two three")));
         String taskId = null;
         int events = 0;
-        StreamingEventKind event;
-        while ((event = stream.next()) != null) {
-            events++;
-            System.out.println("  event " + events + ": " + A2AEventStream.describe(event));
-            if (taskId == null) {
-                taskId = A2AEventStream.taskIdOf(event);
+        try (var stream = A2AEventStream.of(
+                client.sendStreamingMessage(textParams("stream: one two three")))) {
+            StreamingEventKind event;
+            while ((event = stream.next()) != null) {
+                events++;
+                System.out.println("  event " + events + ": " + A2AEventStream.describe(event));
+                if (taskId == null) {
+                    taskId = A2AEventStream.taskIdOf(event);
+                }
             }
         }
         System.out.println("Stream ended after " + events + " event(s), taskId=" + taskId);
@@ -147,28 +148,33 @@ public final class ClientMain {
      * SubscribeToTask + CancelTask: start a long-running task, attach a second
      * subscriber to it, then cancel it and watch both streams report the
      * terminal state.
+     *
+     * <p>If anything here fails or times out, closing the streams cancels both
+     * calls, which also unblocks the threads still draining them.
      */
     private static void demoSubscribeAndCancel(SlimA2AClient client) throws Exception {
         header("SubscribeToTask + CancelTask");
-        var stream = A2AEventStream.of(client.sendStreamingMessage(textParams("slow: 60")));
+        try (var stream = A2AEventStream.of(client.sendStreamingMessage(textParams("slow: 60")))) {
+            CompletableFuture<String> taskIdFuture = new CompletableFuture<>();
+            CompletableFuture<Void> reader = CompletableFuture.runAsync(
+                    () -> drain("send", stream, taskIdFuture));
 
-        CompletableFuture<String> taskIdFuture = new CompletableFuture<>();
-        CompletableFuture<Void> reader = CompletableFuture.runAsync(
-                () -> drain("send", stream, taskIdFuture));
+            String taskId = taskIdFuture.get(30, TimeUnit.SECONDS);
+            System.out.println("Slow task started: " + taskId);
 
-        String taskId = taskIdFuture.get(30, TimeUnit.SECONDS);
-        System.out.println("Slow task started: " + taskId);
+            try (var subscription = A2AEventStream.of(
+                    client.subscribeToTask(new TaskIdParams(taskId)))) {
+                CompletableFuture<Void> subscriber = CompletableFuture.runAsync(
+                        () -> drain("subscribe", subscription, new CompletableFuture<>()));
 
-        var subscription = A2AEventStream.of(client.subscribeToTask(new TaskIdParams(taskId)));
-        CompletableFuture<Void> subscriber = CompletableFuture.runAsync(
-                () -> drain("subscribe", subscription, new CompletableFuture<>()));
+                Thread.sleep(500);
+                Task cancelled = client.cancelTask(new CancelTaskParams(taskId));
+                System.out.println("CancelTask returned state=" + cancelled.status().state());
 
-        Thread.sleep(500);
-        Task cancelled = client.cancelTask(new CancelTaskParams(taskId));
-        System.out.println("CancelTask returned state=" + cancelled.status().state());
-
-        reader.get(30, TimeUnit.SECONDS);
-        subscriber.get(30, TimeUnit.SECONDS);
+                reader.get(30, TimeUnit.SECONDS);
+                subscriber.get(30, TimeUnit.SECONDS);
+            }
+        }
     }
 
     /** GetExtendedAgentCard: the card the server serves over SLIM. */
