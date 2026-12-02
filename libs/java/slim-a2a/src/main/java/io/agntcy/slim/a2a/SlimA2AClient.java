@@ -53,6 +53,10 @@ public final class SlimA2AClient {
 
     /**
      * Sends a streaming message and returns a stream reader for events.
+     *
+     * <p>Read the reader until it returns {@code StreamMessage.End}. To stop
+     * early, call {@link ResponseStreamReader#cancel()} so the server stops its
+     * handler, then {@link ResponseStreamReader#close()} to free the reader.
      */
     public ResponseStreamReader sendStreamingMessage(MessageSendParams params) throws RpcException {
         var protoRequest = ProtoUtils.ToProto.sendMessageRequest(params);
@@ -87,6 +91,10 @@ public final class SlimA2AClient {
 
     /**
      * Subscribes to task events and returns a stream reader.
+     *
+     * <p>Read the reader until it returns {@code StreamMessage.End}. To stop
+     * early, call {@link ResponseStreamReader#cancel()} so the server stops its
+     * handler, then {@link ResponseStreamReader#close()} to free the reader.
      */
     public ResponseStreamReader subscribeToTask(TaskIdParams params) throws RpcException {
         var protoRequest = ProtoUtils.ToProto.subscribeToTaskRequest(params);

@@ -23,12 +23,19 @@ import org.a2aproject.sdk.spec.TaskStatusUpdateEvent;
  * bytes rather than domain types, so every caller needs this adapter; it lives
  * in the example to show the decoding, and is a good candidate for promotion
  * into the library.
+ *
+ * <p>Closing the stream cancels the call, so the server stops its handler if
+ * the caller gives up before the stream ends, and then frees the native
+ * reader. Cancelling a call that has already finished does nothing, so
+ * closing a fully drained stream is safe. Use it in try-with-resources.
  */
-final class A2AEventStream {
+final class A2AEventStream implements AutoCloseable {
 
+    private final ResponseStreamReader reader;
     private final ClientResponseStream<StreamingEventKind> stream;
 
     private A2AEventStream(ResponseStreamReader reader) {
+        this.reader = reader;
         this.stream = ClientResponseStream.create(reader, A2AEventStream::decode);
     }
 
@@ -39,6 +46,16 @@ final class A2AEventStream {
     /** The next event, or {@code null} once the server has closed the stream. */
     StreamingEventKind next() throws RpcException {
         return stream.recv();
+    }
+
+    /** Cancels the call if it is still running, then frees the native reader. */
+    @Override
+    public void close() {
+        try {
+            stream.cancel();
+        } finally {
+            reader.close();
+        }
     }
 
     /** Task id carried by an event, or {@code null} if it carries none. */

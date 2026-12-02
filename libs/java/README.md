@@ -71,10 +71,10 @@ The generated stubs are checked in under `slim-a2a/generated/slimrpc/`. To regen
 task generate
 ```
 
-This requires `protoc-gen-slimrpc-java` 3.0.x on your PATH:
+This requires `protoc-gen-slimrpc-java` 3.1.x on your PATH:
 
 ```bash
-cargo install agntcy-protoc-slimrpc-plugin --version 3.0.0 --locked
+cargo install agntcy-protoc-slimrpc-plugin --version 3.1.0 --locked
 ```
 
 Plugin versions older than 2.0 emit imports from the pre-2.0 package layout and will not compile against `slim-bindings-java` 3.x.
