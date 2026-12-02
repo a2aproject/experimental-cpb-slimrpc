@@ -8,7 +8,7 @@ description = "A2A protocol over slimrpc"
 readme = "README.md"
 requires-python = ">=3.10, <4.0"
 dependencies = [
-    "a2a-sdk[telemetry,sqlite]==1.2.3",
+    "a2a-sdk[telemetry,sqlite]==1.3.1",
     "slim-bindings>=3.5.0,<4",
 ]
 classifiers = [
