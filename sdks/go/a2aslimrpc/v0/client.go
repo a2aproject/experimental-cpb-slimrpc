@@ -92,6 +92,11 @@ func (t *Transport) SendStreamingMessage(
 			yield(nil, err)
 			return
 		}
+		// The stream is tied to ctx: cancelling it on return ends the call when
+		// the consumer stops early, instead of leaving it open until the
+		// caller's ctx is done.
+		ctx, cancel := context.WithCancel(ctx)
+		defer cancel()
 		stream, err := t.client.SendStreamingMessage(ctx, pbReq)
 		if err != nil {
 			yield(nil, err)
@@ -173,6 +178,11 @@ func (t *Transport) SubscribeToTask(
 			yield(nil, err)
 			return
 		}
+		// The stream is tied to ctx: cancelling it on return ends the call when
+		// the consumer stops early, instead of leaving it open until the
+		// caller's ctx is done.
+		ctx, cancel := context.WithCancel(ctx)
+		defer cancel()
 		stream, err := t.client.TaskSubscription(ctx, pbReq)
 		if err != nil {
 			yield(nil, err)

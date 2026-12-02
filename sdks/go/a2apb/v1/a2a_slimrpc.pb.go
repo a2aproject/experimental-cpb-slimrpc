@@ -101,7 +101,7 @@ func (c *A2AServiceClientImpl) SendStreamingMessage(ctx context.Context, req *a2
 		return nil, err
 	}
 
-	return slim_rpc.NewClientResponseStream[*a2a_a2apb.StreamResponse](stream), nil
+	return slim_rpc.NewClientResponseStreamWithContext[*a2a_a2apb.StreamResponse](ctx, stream), nil
 }
 
 func (c *A2AServiceClientImpl) GetTask(ctx context.Context, req *a2a_a2apb.GetTaskRequest) (*a2a_a2apb.Task, error) {
@@ -235,7 +235,7 @@ func (c *A2AServiceClientImpl) SubscribeToTask(ctx context.Context, req *a2a_a2a
 		return nil, err
 	}
 
-	return slim_rpc.NewClientResponseStream[*a2a_a2apb.StreamResponse](stream), nil
+	return slim_rpc.NewClientResponseStreamWithContext[*a2a_a2apb.StreamResponse](ctx, stream), nil
 }
 
 func (c *A2AServiceClientImpl) CreateTaskPushNotificationConfig(ctx context.Context, req *a2a_a2apb.TaskPushNotificationConfig) (*a2a_a2apb.TaskPushNotificationConfig, error) {
@@ -1022,7 +1022,7 @@ func (c *A2AServiceGroupClientImpl) SendMessage(ctx context.Context, req *a2a_a2
 	if err != nil {
 		return nil, err
 	}
-	return slim_rpc.NewMulticastResponseStream[*a2a_a2apb.SendMessageResponse](reader), nil
+	return slim_rpc.NewMulticastResponseStreamWithContext[*a2a_a2apb.SendMessageResponse](ctx, reader), nil
 }
 
 func (c *A2AServiceGroupClientImpl) SendStreamingMessage(ctx context.Context, req *a2a_a2apb.SendMessageRequest) (slim_rpc.MulticastResponseStream[*a2a_a2apb.StreamResponse], error) {
@@ -1046,7 +1046,7 @@ func (c *A2AServiceGroupClientImpl) SendStreamingMessage(ctx context.Context, re
 	if err != nil {
 		return nil, err
 	}
-	return slim_rpc.NewMulticastResponseStream[*a2a_a2apb.StreamResponse](reader), nil
+	return slim_rpc.NewMulticastResponseStreamWithContext[*a2a_a2apb.StreamResponse](ctx, reader), nil
 }
 
 func (c *A2AServiceGroupClientImpl) GetTask(ctx context.Context, req *a2a_a2apb.GetTaskRequest) (slim_rpc.MulticastResponseStream[*a2a_a2apb.Task], error) {
@@ -1070,7 +1070,7 @@ func (c *A2AServiceGroupClientImpl) GetTask(ctx context.Context, req *a2a_a2apb.
 	if err != nil {
 		return nil, err
 	}
-	return slim_rpc.NewMulticastResponseStream[*a2a_a2apb.Task](reader), nil
+	return slim_rpc.NewMulticastResponseStreamWithContext[*a2a_a2apb.Task](ctx, reader), nil
 }
 
 func (c *A2AServiceGroupClientImpl) ListTasks(ctx context.Context, req *a2a_a2apb.ListTasksRequest) (slim_rpc.MulticastResponseStream[*a2a_a2apb.ListTasksResponse], error) {
@@ -1094,7 +1094,7 @@ func (c *A2AServiceGroupClientImpl) ListTasks(ctx context.Context, req *a2a_a2ap
 	if err != nil {
 		return nil, err
 	}
-	return slim_rpc.NewMulticastResponseStream[*a2a_a2apb.ListTasksResponse](reader), nil
+	return slim_rpc.NewMulticastResponseStreamWithContext[*a2a_a2apb.ListTasksResponse](ctx, reader), nil
 }
 
 func (c *A2AServiceGroupClientImpl) CancelTask(ctx context.Context, req *a2a_a2apb.CancelTaskRequest) (slim_rpc.MulticastResponseStream[*a2a_a2apb.Task], error) {
@@ -1118,7 +1118,7 @@ func (c *A2AServiceGroupClientImpl) CancelTask(ctx context.Context, req *a2a_a2a
 	if err != nil {
 		return nil, err
 	}
-	return slim_rpc.NewMulticastResponseStream[*a2a_a2apb.Task](reader), nil
+	return slim_rpc.NewMulticastResponseStreamWithContext[*a2a_a2apb.Task](ctx, reader), nil
 }
 
 func (c *A2AServiceGroupClientImpl) SubscribeToTask(ctx context.Context, req *a2a_a2apb.SubscribeToTaskRequest) (slim_rpc.MulticastResponseStream[*a2a_a2apb.StreamResponse], error) {
@@ -1142,7 +1142,7 @@ func (c *A2AServiceGroupClientImpl) SubscribeToTask(ctx context.Context, req *a2
 	if err != nil {
 		return nil, err
 	}
-	return slim_rpc.NewMulticastResponseStream[*a2a_a2apb.StreamResponse](reader), nil
+	return slim_rpc.NewMulticastResponseStreamWithContext[*a2a_a2apb.StreamResponse](ctx, reader), nil
 }
 
 func (c *A2AServiceGroupClientImpl) CreateTaskPushNotificationConfig(ctx context.Context, req *a2a_a2apb.TaskPushNotificationConfig) (slim_rpc.MulticastResponseStream[*a2a_a2apb.TaskPushNotificationConfig], error) {
@@ -1166,7 +1166,7 @@ func (c *A2AServiceGroupClientImpl) CreateTaskPushNotificationConfig(ctx context
 	if err != nil {
 		return nil, err
 	}
-	return slim_rpc.NewMulticastResponseStream[*a2a_a2apb.TaskPushNotificationConfig](reader), nil
+	return slim_rpc.NewMulticastResponseStreamWithContext[*a2a_a2apb.TaskPushNotificationConfig](ctx, reader), nil
 }
 
 func (c *A2AServiceGroupClientImpl) GetTaskPushNotificationConfig(ctx context.Context, req *a2a_a2apb.GetTaskPushNotificationConfigRequest) (slim_rpc.MulticastResponseStream[*a2a_a2apb.TaskPushNotificationConfig], error) {
@@ -1190,7 +1190,7 @@ func (c *A2AServiceGroupClientImpl) GetTaskPushNotificationConfig(ctx context.Co
 	if err != nil {
 		return nil, err
 	}
-	return slim_rpc.NewMulticastResponseStream[*a2a_a2apb.TaskPushNotificationConfig](reader), nil
+	return slim_rpc.NewMulticastResponseStreamWithContext[*a2a_a2apb.TaskPushNotificationConfig](ctx, reader), nil
 }
 
 func (c *A2AServiceGroupClientImpl) ListTaskPushNotificationConfigs(ctx context.Context, req *a2a_a2apb.ListTaskPushNotificationConfigsRequest) (slim_rpc.MulticastResponseStream[*a2a_a2apb.ListTaskPushNotificationConfigsResponse], error) {
@@ -1214,7 +1214,7 @@ func (c *A2AServiceGroupClientImpl) ListTaskPushNotificationConfigs(ctx context.
 	if err != nil {
 		return nil, err
 	}
-	return slim_rpc.NewMulticastResponseStream[*a2a_a2apb.ListTaskPushNotificationConfigsResponse](reader), nil
+	return slim_rpc.NewMulticastResponseStreamWithContext[*a2a_a2apb.ListTaskPushNotificationConfigsResponse](ctx, reader), nil
 }
 
 func (c *A2AServiceGroupClientImpl) GetExtendedAgentCard(ctx context.Context, req *a2a_a2apb.GetExtendedAgentCardRequest) (slim_rpc.MulticastResponseStream[*a2a_a2apb.AgentCard], error) {
@@ -1238,7 +1238,7 @@ func (c *A2AServiceGroupClientImpl) GetExtendedAgentCard(ctx context.Context, re
 	if err != nil {
 		return nil, err
 	}
-	return slim_rpc.NewMulticastResponseStream[*a2a_a2apb.AgentCard](reader), nil
+	return slim_rpc.NewMulticastResponseStreamWithContext[*a2a_a2apb.AgentCard](ctx, reader), nil
 }
 
 func (c *A2AServiceGroupClientImpl) DeleteTaskPushNotificationConfig(ctx context.Context, req *a2a_a2apb.DeleteTaskPushNotificationConfigRequest) (slim_rpc.MulticastResponseStream[*emptypb.Empty], error) {
@@ -1262,5 +1262,5 @@ func (c *A2AServiceGroupClientImpl) DeleteTaskPushNotificationConfig(ctx context
 	if err != nil {
 		return nil, err
 	}
-	return slim_rpc.NewMulticastResponseStream[*emptypb.Empty](reader), nil
+	return slim_rpc.NewMulticastResponseStreamWithContext[*emptypb.Empty](ctx, reader), nil
 }
