@@ -41,19 +41,28 @@ public sealed class CancellationTests
         public Task CancelAsync(RequestContext context, AgentEventQueue eventQueue, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
-    /// <summary>A stream whose reads ignore cancellation, like SLIM's: each read completes only when the test says so.</summary>
-    private sealed class UncancellableStream : IAsyncEnumerable<int>, IAsyncEnumerator<int>
+    /// <summary>
+    /// A stream that, like SLIM's generated ones, ends a pending read when its enumerator's token is cancelled. It yields
+    /// <c>items</c> values, then waits until cancelled.
+    /// </summary>
+    private sealed class CancellableStream(int items) : IAsyncEnumerable<int>
     {
-        public TaskCompletionSource<bool> Read { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public CancellationToken Token { get; private set; }
         public TaskCompletionSource Disposed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public int Current => 0;
-        public IAsyncEnumerator<int> GetAsyncEnumerator(CancellationToken cancellationToken = default) => this;
-        public ValueTask<bool> MoveNextAsync() => new(Read.Task);
 
-        public ValueTask DisposeAsync()
+        public async IAsyncEnumerator<int> GetAsyncEnumerator(CancellationToken cancellationToken = default)
         {
-            Disposed.TrySetResult();
-            return ValueTask.CompletedTask;
+            Token = cancellationToken;
+            try
+            {
+                for (var i = 0; i < items; i++)
+                    yield return i;
+                await Task.Delay(Timeout.Infinite, cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                Disposed.TrySetResult();
+            }
         }
     }
 
@@ -139,19 +148,29 @@ public sealed class CancellationTests
     }
 
     [Fact]
-    public async Task Client_stream_stops_waiting_on_cancellation_and_releases_the_stream_once_the_read_finishes()
+    public async Task Client_stream_passes_cancellation_to_the_call_and_releases_it()
     {
         var ct = TestContext.Current.CancellationToken;
-        var source = new UncancellableStream();
+        var source = new CancellableStream(items: 0);
         using var cts = new CancellationTokenSource();
         var reading = A2ARpcErrorMapping.WithA2AErrors(source, cts.Token).ToListAsync();
 
         cts.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reading.WaitAsync(Prompt, ct));
-        // Disposing an async iterator while its MoveNextAsync is still running is not allowed: wait for the read.
-        Assert.False(source.Disposed.Task.IsCompleted);
-        source.Read.SetResult(false);
+        Assert.True(source.Token.IsCancellationRequested);
+        await source.Disposed.Task.WaitAsync(Prompt, ct);
+    }
+
+    [Fact]
+    public async Task Leaving_a_client_stream_early_releases_it()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var source = new CancellableStream(items: 2);
+
+        await foreach (var _ in A2ARpcErrorMapping.WithA2AErrors(source, ct))
+            break;
+
         await source.Disposed.Task.WaitAsync(Prompt, ct);
     }
 

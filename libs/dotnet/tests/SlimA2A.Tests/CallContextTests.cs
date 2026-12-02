@@ -60,6 +60,7 @@ public sealed class CallContextTests
             ["slimrpc-dir"] = "req",
             ["slimrpc-timeout"] = "1000",
             ["slimrpc-code"] = "0",
+            ["slimrpc-session"] = "1",
             ["slim-peer-subject"] = "agntcy/demo/client",
             ["slim-payload-sig"] = "MEQCIF",
         });

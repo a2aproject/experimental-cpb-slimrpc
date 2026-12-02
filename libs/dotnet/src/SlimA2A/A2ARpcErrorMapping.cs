@@ -79,38 +79,21 @@ internal static class A2ARpcErrorMapping
 
     /// <summary>
     /// Client side: translates any <see cref="RpcException.Rpc"/> raised while enumerating <paramref name="source"/> as the
-    /// unary client methods do (<see cref="ToClientException"/>), and stops waiting as soon as
-    /// <paramref name="cancellationToken"/> is cancelled. Streaming RPCs are lazy, so errors only surface here.
+    /// unary client methods do (<see cref="ToClientException"/>). Streaming RPCs are lazy, so errors only surface here.
     /// </summary>
     /// <remarks>
-    /// SLIM can't cancel a pending read, so on cancellation the read is abandoned and the stream released once it finishes
-    /// (an async iterator can't be disposed while a <c>MoveNextAsync</c> is still running). The server stops at the RPC
-    /// deadline at the latest.
+    /// <paramref name="cancellationToken"/> goes to the generated stream, which cancels the call when it fires or when the
+    /// caller leaves the <c>await foreach</c> early: a pending read then ends with an <see cref="OperationCanceledException"/>.
     /// </remarks>
     internal static async IAsyncEnumerable<T> WithA2AErrors<T>(
         IAsyncEnumerable<T> source,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var e = source.GetAsyncEnumerator(cancellationToken);
-        Task<bool>? pending = null;
-        try
+        await using (e.ConfigureAwait(false))
         {
-            while (true)
-            {
-                pending = MoveNextWithA2AErrorsAsync(e);
-                var more = await pending.WaitAsync(cancellationToken).ConfigureAwait(false);
-                pending = null;
-                if (!more)
-                    yield break;
+            while (await MoveNextWithA2AErrorsAsync(e).ConfigureAwait(false))
                 yield return e.Current;
-            }
-        }
-        finally
-        {
-            if (pending is null)
-                await e.DisposeAsync().ConfigureAwait(false);
-            else
-                _ = DisposeWhenDoneAsync(e, pending);
         }
     }
 
@@ -132,7 +115,7 @@ internal static class A2ARpcErrorMapping
         }
     }
 
-    private static async Task<bool> MoveNextWithA2AErrorsAsync<T>(IAsyncEnumerator<T> e)
+    private static async ValueTask<bool> MoveNextWithA2AErrorsAsync<T>(IAsyncEnumerator<T> e)
     {
         try
         {
@@ -150,26 +133,5 @@ internal static class A2ARpcErrorMapping
     {
         if (call is not null)
             SlimA2ACallContext.Current = call.Context;
-    }
-
-    /// <summary>Releases a stream whose last read the caller stopped waiting for, once that read finishes.</summary>
-    private static async Task DisposeWhenDoneAsync<T>(IAsyncEnumerator<T> e, Task pending)
-    {
-        try
-        {
-            await pending.ConfigureAwait(false);
-        }
-        catch (Exception)
-        {
-            // Nobody is waiting for this read any more; its outcome doesn't matter.
-        }
-        try
-        {
-            await e.DisposeAsync().ConfigureAwait(false);
-        }
-        catch (Exception)
-        {
-            // Background cleanup: there is no caller left to report to.
-        }
     }
 }

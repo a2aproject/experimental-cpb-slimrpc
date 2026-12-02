@@ -16,11 +16,11 @@ or in your `.csproj`:
 <PackageReference Include="Agntcy.SlimA2A" Version="0.5.0" />
 ```
 
-[Agntcy.SlimA2A on NuGet](https://www.nuget.org/packages/Agntcy.SlimA2A). The package brings in **Agntcy.Slim.SlimRpc** 3.3.6.
+[Agntcy.SlimA2A on NuGet](https://www.nuget.org/packages/Agntcy.SlimA2A). The package brings in **Agntcy.Slim.SlimRpc** 3.5.0.
 
 ## Dependencies
 
-**Agntcy.Slim** / **Agntcy.Slim.SlimRpc** are consumed from NuGet ([Agntcy.Slim.SlimRpc](https://www.nuget.org/packages/Agntcy.Slim.SlimRpc)), pinned to **3.3.6** (2.1.0 or later is required: earlier releases lose RPC responses that encode to zero bytes, such as `google.protobuf.Empty` or an empty list). In 2.0 the SLIMRPC FFI types (`Channel`, `Server`, `Context`, `RpcException`, …) moved out of `uniffi.slim_bindings` into their own `uniffi.slim_rpc` namespace, so the generated stubs and the SLIMRPC plugin must be on 2.x together.
+**Agntcy.Slim** / **Agntcy.Slim.SlimRpc** are consumed from NuGet ([Agntcy.Slim.SlimRpc](https://www.nuget.org/packages/Agntcy.Slim.SlimRpc)), pinned to **3.5.0** (2.1.0 or later is required: earlier releases lose RPC responses that encode to zero bytes, such as `google.protobuf.Empty` or an empty list). In 2.0 the SLIMRPC FFI types (`Channel`, `Server`, `Context`, `RpcException`, …) moved out of `uniffi.slim_bindings` into their own `uniffi.slim_rpc` namespace, so the generated stubs and the SLIMRPC plugin must be on 2.x together.
 
 **A2A** is consumed from NuGet (`A2A` 1.0.0-preview3) so the solution builds with the stock .NET 8 SDK. You can instead use a `ProjectReference` to a local `a2a-dotnet` clone if you need unreleased API changes.
 
@@ -54,7 +54,7 @@ var response = await client.SendMessageAsync(request);
 - **Transport security** follows the endpoint by default: `http` connects without TLS, `https` with TLS against the system's root CAs. Set `Tls` to choose explicitly: `SlimA2ATls.Insecure`, `SystemRoots`, `TrustedCa(caFile)`, or `InsecureSkipVerify` (development only), and add mutual TLS with `.WithClientCertificate(certFile, keyFile)`. For settings not covered here, such as OIDC authentication to the node, use `ConfigureClient`.
 - **Connect timeout**: `ConnectAsync` fails with `TimeoutException` after `ConnectTimeout` (default 30 s) instead of retrying forever.
 - **Deadlines**: `DefaultTimeout` is each call's deadline. When it passes, the call fails with `TimeoutException` and the server cancels the agent's work (the request handler's `CancellationToken`). Without it SLIM's deadline is 10 hours, so set one; a `SubscribeToTask` stream also ends at the deadline.
-- **Cancellation**: cancelling the token passed to a client call stops waiting immediately. SLIM can't cancel an RPC that is already in flight, so the server keeps going until the deadline. Stopping or disposing a server cancels the requests it is handling.
+- **Cancellation**: cancelling the token passed to a client call stops waiting immediately. A streaming call (`SendStreamingMessageAsync`, `SubscribeToTaskAsync`) is also cancelled in SLIM when its token is cancelled or the caller leaves the `await foreach` early. SLIM can't cancel a unary RPC that is already in flight, so the server keeps going until the deadline. Stopping or disposing a server cancels the requests it is handling.
 - **One connection per node endpoint**: the SLIM runtime allows only one per process, so share it. Disposing the connection also stops its servers and disposes its clients.
 - **Identities** are SLIM names (`org/namespace/app`); give each server and client its own. Each one authenticates with either a `SharedSecret` (at least 32 characters, the same for every identity that talks to an agent) or an `IdentityProvider` and `IdentityVerifier`, such as per-agent JWTs or SPIRE; see [Identity](#identity).
 - **Tenant**: the `Tenant` of every A2A request reaches the server. To serve a card per tenant, set `SlimA2AServerOptions.ResolveExtendedAgentCard`.
@@ -113,7 +113,7 @@ await using var slim = await SlimA2AConnection.ConnectAsync(new SlimA2AConnectio
 1. Install the SlimRPC `protoc` plugin so `protoc-gen-slimrpc-csharp` is on your `PATH` (published as [agntcy-protoc-slimrpc-plugin](https://crates.io/crates/agntcy-protoc-slimrpc-plugin) on crates.io):
 
    ```bash
-   cargo install agntcy-protoc-slimrpc-plugin --version 3.0.0
+   cargo install agntcy-protoc-slimrpc-plugin --version 3.1.0
    ```
 
 2. From `src/SlimA2A.Protos`:
@@ -178,7 +178,7 @@ Also in 0.3:
 
 - **A2A 1.0.0-preview2**: `SendMessageConfiguration.Blocking` became `ReturnImmediately`, with the **opposite meaning**: replace `Blocking = false` with `ReturnImmediately = true`.
 - **A2A 1.0.0-preview3**: `TaskPushNotificationConfig` is flat (`Url`, `Token`, `Authentication` live on it; `PushNotificationConfig` and `CreateTaskPushNotificationConfigRequest` are gone, `CreateTaskPushNotificationConfigAsync` takes the config directly), and `ListTaskPushNotificationConfig*` became `ListTaskPushNotificationConfigs*`. `TaskUpdater` and `MessageResponder` calls take an optional `metadata` before `cancellationToken`, so pass the token by name.
-- **Agntcy.Slim 3.3.6**; projects that reference the SLIM packages themselves need the same version.
+- **Agntcy.Slim 3.5.0**; projects that reference the SLIM packages themselves need the same version.
 - **Timeouts** surface as `TimeoutException`, no longer as `A2AException` with `InternalError`; cancelling a call's token now takes effect.
 - Projects no longer need a reference to the generated `Lf.A2a.V1` types.
 

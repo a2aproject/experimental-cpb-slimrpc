@@ -23,6 +23,7 @@ public static class SlimA2AMetadata
         "slimrpc-dir",
         "slimrpc-timeout",
         "slimrpc-code",
+        "slimrpc-session", // marks sessions a SLIMRPC channel opens (SLIM 3.5+)
         "slim-peer-subject",
         "slim-payload-sig",
     };
