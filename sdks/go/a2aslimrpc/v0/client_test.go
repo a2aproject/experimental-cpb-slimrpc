@@ -1404,3 +1404,73 @@ func TestTransport_Destroy(t *testing.T) {
 		t.Fatalf("Destroy() returned unexpected error: %v", err)
 	}
 }
+
+// endlessStream sends task status updates until Send fails, then reports the
+// Send error on exited. It stands in for a server handler that would stream
+// forever if the call were never cancelled.
+func endlessStream(taskID string, stream slim_rpc.ServerStream[*a2agopb.StreamResponse], exited chan<- error) error {
+	for {
+		err := stream.Send(&a2agopb.StreamResponse{
+			Payload: &a2agopb.StreamResponse_StatusUpdate{
+				StatusUpdate: &a2agopb.TaskStatusUpdateEvent{
+					TaskId:    taskID,
+					ContextId: "endless-ctx",
+					Status:    &a2agopb.TaskStatus{State: a2agopb.TaskState_TASK_STATE_WORKING},
+				},
+			},
+		})
+		if err != nil {
+			exited <- err
+			return err
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// TestTransport_StreamEndsWhenConsumerStops checks that breaking out of a
+// streaming iterator cancels the call, so the server handler stops even
+// though the caller's ctx is still live.
+func TestTransport_StreamEndsWhenConsumerStops(t *testing.T) {
+	ctx := t.Context()
+	exited := make(chan error, 2)
+	transport := startTestTransport(t, &mockProtoServer{
+		sendStreamingMessageFn: func(_ context.Context, req *a2agopb.SendMessageRequest, stream slim_rpc.ServerStream[*a2agopb.StreamResponse]) error {
+			return endlessStream(req.GetRequest().GetTaskId(), stream, exited)
+		},
+		taskSubscriptionFn: func(_ context.Context, req *a2agopb.TaskSubscriptionRequest, stream slim_rpc.ServerStream[*a2agopb.StreamResponse]) error {
+			return endlessStream(req.GetName()[len("tasks/"):], stream, exited)
+		},
+	})
+
+	streams := map[string]func() iter.Seq2[a2a.Event, error]{
+		"SendStreamingMessage": func() iter.Seq2[a2a.Event, error] {
+			return transport.SendStreamingMessage(ctx, nil, &a2a.SendMessageRequest{
+				Message: &a2a.Message{
+					ID:     "endless-msg",
+					TaskID: "endless-task",
+					Role:   a2a.MessageRoleUser,
+					Parts:  a2a.ContentParts{a2a.NewTextPart("hello")},
+				},
+			})
+		},
+		"SubscribeToTask": func() iter.Seq2[a2a.Event, error] {
+			return transport.SubscribeToTask(ctx, nil, &a2a.SubscribeToTaskRequest{ID: "endless-task"})
+		},
+	}
+	for name, open := range streams {
+		t.Run(name, func(t *testing.T) {
+			for _, err := range open() {
+				if err != nil {
+					t.Fatalf("unexpected error before break: %v", err)
+				}
+				break
+			}
+			select {
+			case err := <-exited:
+				t.Logf("server handler stopped: %v", err)
+			case <-time.After(5 * time.Second):
+				t.Fatal("server handler still streaming 5s after the consumer stopped")
+			}
+		})
+	}
+}
