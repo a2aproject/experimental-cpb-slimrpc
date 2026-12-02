@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.3](https://github.com/agntcy/slim-a2a-go/compare/v0.5.2...v0.5.3) (2026-12-02)
+
+
+### Bug Fixes
+
+* cancel the slimrpc stream when a consumer stops ranging early ([7c0d361](https://github.com/agntcy/slim-a2a-go/commit/7c0d361f8b9bd188e63e5a1aeb6d5ab060a40b9e))
+* **deps:** upgrade to slim-bindings-go v3.5.0 and slimrpc plugin 3.1.0 ([7c0d361](https://github.com/agntcy/slim-a2a-go/commit/7c0d361f8b9bd188e63e5a1aeb6d5ab060a40b9e))
+
 ## [0.5.2](https://github.com/agntcy/slim-a2a-go/compare/v0.5.1...v0.5.2) (2026-10-18)
 
 
