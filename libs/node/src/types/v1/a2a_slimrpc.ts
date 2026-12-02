@@ -58,11 +58,16 @@ export class A2AServiceClient {
       timeout,
       metadata,
     );
-    while (true) {
-      const msg = await reader.nextAsync();
-      if (msg.tag === StreamMessage_Tags.End) break;
-      if (msg.tag === StreamMessage_Tags.Error) throw msg.inner[0];
-      yield fromBinary(StreamResponseSchema, new Uint8Array(msg.inner[0]));
+    try {
+      while (true) {
+        const msg = await reader.nextAsync();
+        if (msg.tag === StreamMessage_Tags.End) break;
+        if (msg.tag === StreamMessage_Tags.Error) throw msg.inner[0];
+        yield fromBinary(StreamResponseSchema, new Uint8Array(msg.inner[0]));
+      }
+    } finally {
+      // Stops the call if the caller left early; does nothing once it ended.
+      reader.cancel();
     }
   }
 
@@ -107,11 +112,16 @@ export class A2AServiceClient {
       timeout,
       metadata,
     );
-    while (true) {
-      const msg = await reader.nextAsync();
-      if (msg.tag === StreamMessage_Tags.End) break;
-      if (msg.tag === StreamMessage_Tags.Error) throw msg.inner[0];
-      yield fromBinary(StreamResponseSchema, new Uint8Array(msg.inner[0]));
+    try {
+      while (true) {
+        const msg = await reader.nextAsync();
+        if (msg.tag === StreamMessage_Tags.End) break;
+        if (msg.tag === StreamMessage_Tags.Error) throw msg.inner[0];
+        yield fromBinary(StreamResponseSchema, new Uint8Array(msg.inner[0]));
+      }
+    } finally {
+      // Stops the call if the caller left early; does nothing once it ended.
+      reader.cancel();
     }
   }
 
@@ -183,11 +193,16 @@ export class A2AServiceGroupClient {
       timeout,
       metadata,
     );
-    while (true) {
-      const msg = await reader.nextAsync();
-      if (msg.tag === MulticastStreamMessage_Tags.End) break;
-      if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
-      yield { context: msg.inner.item.context, response: fromBinary(SendMessageResponseSchema, new Uint8Array(msg.inner.item.message)) };
+    try {
+      while (true) {
+        const msg = await reader.nextAsync();
+        if (msg.tag === MulticastStreamMessage_Tags.End) break;
+        if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
+        yield { context: msg.inner.item.context, response: fromBinary(SendMessageResponseSchema, new Uint8Array(msg.inner.item.message)) };
+      }
+    } finally {
+      // Stops the call if the caller left early; does nothing once it ended.
+      reader.cancel();
     }
   }
 
@@ -199,11 +214,16 @@ export class A2AServiceGroupClient {
       timeout,
       metadata,
     );
-    while (true) {
-      const msg = await reader.nextAsync();
-      if (msg.tag === MulticastStreamMessage_Tags.End) break;
-      if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
-      yield { context: msg.inner.item.context, response: fromBinary(StreamResponseSchema, new Uint8Array(msg.inner.item.message)) };
+    try {
+      while (true) {
+        const msg = await reader.nextAsync();
+        if (msg.tag === MulticastStreamMessage_Tags.End) break;
+        if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
+        yield { context: msg.inner.item.context, response: fromBinary(StreamResponseSchema, new Uint8Array(msg.inner.item.message)) };
+      }
+    } finally {
+      // Stops the call if the caller left early; does nothing once it ended.
+      reader.cancel();
     }
   }
 
@@ -215,11 +235,16 @@ export class A2AServiceGroupClient {
       timeout,
       metadata,
     );
-    while (true) {
-      const msg = await reader.nextAsync();
-      if (msg.tag === MulticastStreamMessage_Tags.End) break;
-      if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
-      yield { context: msg.inner.item.context, response: fromBinary(TaskSchema, new Uint8Array(msg.inner.item.message)) };
+    try {
+      while (true) {
+        const msg = await reader.nextAsync();
+        if (msg.tag === MulticastStreamMessage_Tags.End) break;
+        if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
+        yield { context: msg.inner.item.context, response: fromBinary(TaskSchema, new Uint8Array(msg.inner.item.message)) };
+      }
+    } finally {
+      // Stops the call if the caller left early; does nothing once it ended.
+      reader.cancel();
     }
   }
 
@@ -231,11 +256,16 @@ export class A2AServiceGroupClient {
       timeout,
       metadata,
     );
-    while (true) {
-      const msg = await reader.nextAsync();
-      if (msg.tag === MulticastStreamMessage_Tags.End) break;
-      if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
-      yield { context: msg.inner.item.context, response: fromBinary(ListTasksResponseSchema, new Uint8Array(msg.inner.item.message)) };
+    try {
+      while (true) {
+        const msg = await reader.nextAsync();
+        if (msg.tag === MulticastStreamMessage_Tags.End) break;
+        if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
+        yield { context: msg.inner.item.context, response: fromBinary(ListTasksResponseSchema, new Uint8Array(msg.inner.item.message)) };
+      }
+    } finally {
+      // Stops the call if the caller left early; does nothing once it ended.
+      reader.cancel();
     }
   }
 
@@ -247,11 +277,16 @@ export class A2AServiceGroupClient {
       timeout,
       metadata,
     );
-    while (true) {
-      const msg = await reader.nextAsync();
-      if (msg.tag === MulticastStreamMessage_Tags.End) break;
-      if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
-      yield { context: msg.inner.item.context, response: fromBinary(TaskSchema, new Uint8Array(msg.inner.item.message)) };
+    try {
+      while (true) {
+        const msg = await reader.nextAsync();
+        if (msg.tag === MulticastStreamMessage_Tags.End) break;
+        if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
+        yield { context: msg.inner.item.context, response: fromBinary(TaskSchema, new Uint8Array(msg.inner.item.message)) };
+      }
+    } finally {
+      // Stops the call if the caller left early; does nothing once it ended.
+      reader.cancel();
     }
   }
 
@@ -263,11 +298,16 @@ export class A2AServiceGroupClient {
       timeout,
       metadata,
     );
-    while (true) {
-      const msg = await reader.nextAsync();
-      if (msg.tag === MulticastStreamMessage_Tags.End) break;
-      if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
-      yield { context: msg.inner.item.context, response: fromBinary(StreamResponseSchema, new Uint8Array(msg.inner.item.message)) };
+    try {
+      while (true) {
+        const msg = await reader.nextAsync();
+        if (msg.tag === MulticastStreamMessage_Tags.End) break;
+        if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
+        yield { context: msg.inner.item.context, response: fromBinary(StreamResponseSchema, new Uint8Array(msg.inner.item.message)) };
+      }
+    } finally {
+      // Stops the call if the caller left early; does nothing once it ended.
+      reader.cancel();
     }
   }
 
@@ -279,11 +319,16 @@ export class A2AServiceGroupClient {
       timeout,
       metadata,
     );
-    while (true) {
-      const msg = await reader.nextAsync();
-      if (msg.tag === MulticastStreamMessage_Tags.End) break;
-      if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
-      yield { context: msg.inner.item.context, response: fromBinary(TaskPushNotificationConfigSchema, new Uint8Array(msg.inner.item.message)) };
+    try {
+      while (true) {
+        const msg = await reader.nextAsync();
+        if (msg.tag === MulticastStreamMessage_Tags.End) break;
+        if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
+        yield { context: msg.inner.item.context, response: fromBinary(TaskPushNotificationConfigSchema, new Uint8Array(msg.inner.item.message)) };
+      }
+    } finally {
+      // Stops the call if the caller left early; does nothing once it ended.
+      reader.cancel();
     }
   }
 
@@ -295,11 +340,16 @@ export class A2AServiceGroupClient {
       timeout,
       metadata,
     );
-    while (true) {
-      const msg = await reader.nextAsync();
-      if (msg.tag === MulticastStreamMessage_Tags.End) break;
-      if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
-      yield { context: msg.inner.item.context, response: fromBinary(TaskPushNotificationConfigSchema, new Uint8Array(msg.inner.item.message)) };
+    try {
+      while (true) {
+        const msg = await reader.nextAsync();
+        if (msg.tag === MulticastStreamMessage_Tags.End) break;
+        if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
+        yield { context: msg.inner.item.context, response: fromBinary(TaskPushNotificationConfigSchema, new Uint8Array(msg.inner.item.message)) };
+      }
+    } finally {
+      // Stops the call if the caller left early; does nothing once it ended.
+      reader.cancel();
     }
   }
 
@@ -311,11 +361,16 @@ export class A2AServiceGroupClient {
       timeout,
       metadata,
     );
-    while (true) {
-      const msg = await reader.nextAsync();
-      if (msg.tag === MulticastStreamMessage_Tags.End) break;
-      if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
-      yield { context: msg.inner.item.context, response: fromBinary(ListTaskPushNotificationConfigsResponseSchema, new Uint8Array(msg.inner.item.message)) };
+    try {
+      while (true) {
+        const msg = await reader.nextAsync();
+        if (msg.tag === MulticastStreamMessage_Tags.End) break;
+        if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
+        yield { context: msg.inner.item.context, response: fromBinary(ListTaskPushNotificationConfigsResponseSchema, new Uint8Array(msg.inner.item.message)) };
+      }
+    } finally {
+      // Stops the call if the caller left early; does nothing once it ended.
+      reader.cancel();
     }
   }
 
@@ -327,11 +382,16 @@ export class A2AServiceGroupClient {
       timeout,
       metadata,
     );
-    while (true) {
-      const msg = await reader.nextAsync();
-      if (msg.tag === MulticastStreamMessage_Tags.End) break;
-      if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
-      yield { context: msg.inner.item.context, response: fromBinary(AgentCardSchema, new Uint8Array(msg.inner.item.message)) };
+    try {
+      while (true) {
+        const msg = await reader.nextAsync();
+        if (msg.tag === MulticastStreamMessage_Tags.End) break;
+        if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
+        yield { context: msg.inner.item.context, response: fromBinary(AgentCardSchema, new Uint8Array(msg.inner.item.message)) };
+      }
+    } finally {
+      // Stops the call if the caller left early; does nothing once it ended.
+      reader.cancel();
     }
   }
 
@@ -343,11 +403,16 @@ export class A2AServiceGroupClient {
       timeout,
       metadata,
     );
-    while (true) {
-      const msg = await reader.nextAsync();
-      if (msg.tag === MulticastStreamMessage_Tags.End) break;
-      if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
-      yield { context: msg.inner.item.context, response: fromBinary(EmptySchema, new Uint8Array(msg.inner.item.message)) };
+    try {
+      while (true) {
+        const msg = await reader.nextAsync();
+        if (msg.tag === MulticastStreamMessage_Tags.End) break;
+        if (msg.tag === MulticastStreamMessage_Tags.Error) throw msg.inner.error;
+        yield { context: msg.inner.item.context, response: fromBinary(EmptySchema, new Uint8Array(msg.inner.item.message)) };
+      }
+    } finally {
+      // Stops the call if the caller left early; does nothing once it ended.
+      reader.cancel();
     }
   }
 

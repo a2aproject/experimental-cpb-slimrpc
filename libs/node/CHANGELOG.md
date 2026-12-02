@@ -37,6 +37,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Upgraded to `@agntcy/slim-bindings` 3.5.0 and regenerated the slimrpc stubs
+  with `agntcy-protoc-slimrpc-plugin` 3.1.0. Leaving a streaming call early
+  (`break`, `return` or a throw inside `for await`) now cancels the call
+  instead of leaving it running. This covers `SRPCTransport.sendMessageStream`
+  / `resubscribeTask` and both `SRPCMulticastClient` streams, since they wrap
+  the stub streams. The bindings root now exports the slimrpc API as named
+  exports, so `src/slimBindings.ts` takes the slimrpc values from there instead
+  of casting the package root. It is kept for `node16`/`nodenext` consumers,
+  which still cannot resolve the bindings' root declaration file.
 - Upgraded to `@agntcy/slim-bindings` 3.3.3 (SLIM 3.4.3): fixes messages lost to
   stale routes on a node and a lost first message on point-to-point sessions,
   and moves to rustls 0.23.46 (RUSTSEC-2026-0285, -0346, -0348, -0349). No API

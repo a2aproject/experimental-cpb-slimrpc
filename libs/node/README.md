@@ -36,7 +36,7 @@ oneofs, and bytes all round-trip faithfully with no hand-written field mapping.
   the `protoc-gen-slimrpc-node` plugin on `PATH`:
 
   ```sh
-  cargo install --locked --version 3.0.0 agntcy-protoc-slimrpc-plugin --bin protoc-gen-slimrpc-node
+  cargo install --locked --version 3.1.0 agntcy-protoc-slimrpc-plugin --bin protoc-gen-slimrpc-node
   ```
 
   The committed stubs under `src/types/v1/` are generated with the 3.x line of
@@ -230,11 +230,11 @@ To apply your own policy, pass a custom `contextBuilder` to `SRPCHandler`;
 
 `slim` re-exports the `@agntcy/slim-bindings` 3.x runtime — `Name`, `Service`,
 `App`, `Channel`, `Server`, `RpcError`, the config helpers — for the parts this
-SDK does not wrap. Bindings 2.0 split the slimrpc API into a second UniFFI
-namespace (`slim_rpc`) that the package's type entry point does not re-export,
-so importing `Channel`/`Server`/`ContextLike` straight from
-`@agntcy/slim-bindings` does not typecheck; `slim` stitches both namespaces back
-together (see `src/slimBindings.ts`).
+SDK does not wrap. Since bindings 3.5.0 these names typecheck when imported
+straight from `@agntcy/slim-bindings` under `Bundler` resolution. On
+`node16`/`nodenext` resolution the bindings' root declaration file does not
+resolve, and `slim` still gives you the types of both namespaces and the slimrpc
+values (`Channel`, `Server`, `RpcError`, ...); see `src/slimBindings.ts`.
 
 ## Example
 
