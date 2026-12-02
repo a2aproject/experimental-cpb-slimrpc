@@ -1564,22 +1564,22 @@ wheels = [
 
 [[package]]
 name = "slim-bindings"
-version = "3.3.6"
+version = "3.5.0"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/50/55/fd5639aa791a14c9e0a74fdc6aa8a6e306bf75077932a527d6bf6b2d17d8/slim_bindings-3.3.6-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:3cea33229efd638b6952e30966ee17cf8e89f8f195b3271c64daf6806a030fe1", size = 23222420, upload-time = "2026-10-18T15:23:46.949Z" },
-    { url = "https://files.pythonhosted.org/packages/34/fe/b1436940b4776f12cb84379c1e6ee1849086df8d4ad52ab60b18dd8e5d84/slim_bindings-3.3.6-py3-none-macosx_11_0_arm64.whl", hash = "sha256:200d0f2d8f332ff0fc8b666ab4ca3ab7621243d618de2a56f9bc64ec468c7304", size = 22417906, upload-time = "2026-10-18T15:23:50.594Z" },
-    { url = "https://files.pythonhosted.org/packages/da/b2/0091a15ac498ccd06ed92bec96a7c90232230de79941b9e7450d536ad0f8/slim_bindings-3.3.6-py3-none-manylinux_2_28_aarch64.whl", hash = "sha256:8593f59c7bcdc74981d1cde227666062050d399eb9cdb2e8e691c148d648e20c", size = 23468948, upload-time = "2026-10-18T15:23:53.876Z" },
-    { url = "https://files.pythonhosted.org/packages/4e/a5/5a3f204506978ce33e4eed5691ea82e62d9726724f415c0223d62b3de94c/slim_bindings-3.3.6-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:57118cc4a54d672ce2b6d71fc5d65f51890b557bb2916f17ea4ee471f4332bf4", size = 24233081, upload-time = "2026-10-18T15:23:57.208Z" },
-    { url = "https://files.pythonhosted.org/packages/d0/8a/d224aad23664c471c19751a6d9650fb4aa56f898eb96b87f52e4c4542821/slim_bindings-3.3.6-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:8745987b3bbb8c3e976e3b18d87b37ea97076043c80c8d0dbfd1424b74c5c747", size = 23465574, upload-time = "2026-10-18T15:24:00.485Z" },
-    { url = "https://files.pythonhosted.org/packages/b4/e0/9fa7052d2483f2a093e1a6bb2f87f7910326bcdedfff132cec3f3b3d7833/slim_bindings-3.3.6-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:d8e9cfac5f9c5844f895c117d4627d8a9ebd45fcfa1e715472708f3d207339ef", size = 24243116, upload-time = "2026-10-18T15:24:03.8Z" },
-    { url = "https://files.pythonhosted.org/packages/5d/c4/1aef9fd4f80d11d3aaa10a9eaa516fc8329a033e1c2e6efb565e0af9fdb5/slim_bindings-3.3.6-py3-none-win_amd64.whl", hash = "sha256:9d92fd249ea86bed006ece274ec93cfa64820f28e912c359ef6a9a187e246f0d", size = 21702944, upload-time = "2026-10-18T15:24:07.085Z" },
-    { url = "https://files.pythonhosted.org/packages/74/06/dacdd985f027f1bf69a07acc0cd7fc6c3fec56df59fb16f694cf4f9fbb74/slim_bindings-3.3.6-py3-none-win_arm64.whl", hash = "sha256:c4bd07b2d8c69d9be90fb745b69cc96cf6f98a04d12e2210b00177f2690473b3", size = 20156772, upload-time = "2026-10-18T15:24:10.176Z" },
+    { url = "https://files.pythonhosted.org/packages/58/8f/f267c6bfb1db33dfda8bcad1e277657db7f92ea40e4d59d4058e97d415ba/slim_bindings-3.5.0-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:8d791b42b499c1ce73fe56ce7ed43926e4dfc215ba0ef4723d12c1bcceefbf1c", size = 23835323, upload-time = "2026-12-01T14:21:50.829Z" },
+    { url = "https://files.pythonhosted.org/packages/e5/94/94f55f32a21b21696080a64a5bbc8ada166ed07f9ee935f447619b1314e7/slim_bindings-3.5.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:923a505354e3ab91b60d8f08bfd5baa2622d7f41e014ced733bdb0d1b597a9be", size = 23005382, upload-time = "2026-12-01T14:21:53.925Z" },
+    { url = "https://files.pythonhosted.org/packages/79/64/6a983b10374c56a64879c12a16fc7fdc0d7c79c5d0f1eaab2243a4e757f1/slim_bindings-3.5.0-py3-none-manylinux_2_28_aarch64.whl", hash = "sha256:285a393471fe727d12c4cb6497026fbcb8d552eec153a58e798c7f90b48bcd58", size = 24070458, upload-time = "2026-12-01T14:21:56.806Z" },
+    { url = "https://files.pythonhosted.org/packages/54/c7/12dbcd25ea677fc42c7d41d4f3123ab43dae86f989039045d5a9fe76e7c5/slim_bindings-3.5.0-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:f9ba84e65e8ba5551b48e957c0e30fef3b694086224971c5d8661a285d5d220c", size = 24892332, upload-time = "2026-12-01T14:21:59.81Z" },
+    { url = "https://files.pythonhosted.org/packages/aa/df/752e9be3f3a829526b6196e02019447e9f2f58c57f19c75a480a91b25ef5/slim_bindings-3.5.0-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:65d7f537a61c51704fe3a421398064abd859f68436624acacca7a8f999be7430", size = 23930680, upload-time = "2026-12-01T14:22:03.333Z" },
+    { url = "https://files.pythonhosted.org/packages/27/23/3d536280fcd0986cdb396389bbb258d3bede865310c6302904fa7bb4cb0c/slim_bindings-3.5.0-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:27466f514858d339dae12ea45c00dafef02b32e7d68ab31b01382c8a5bc61490", size = 24887996, upload-time = "2026-12-01T14:22:06.748Z" },
+    { url = "https://files.pythonhosted.org/packages/1c/01/7c72ffa611a26fafb439038b9a617f252665f4d34e7c78ec7b5b53ab5ea8/slim_bindings-3.5.0-py3-none-win_amd64.whl", hash = "sha256:4449c0d15c70bd457a059f4ba5513575fcf92451d688d47434405b43c5213ac0", size = 22371539, upload-time = "2026-12-01T14:22:09.981Z" },
+    { url = "https://files.pythonhosted.org/packages/a8/f1/d0ec519e73a5bb0cd00dc6e8b3ec7f1e5c84c0e367b5147652bdd8dc8db9/slim_bindings-3.5.0-py3-none-win_arm64.whl", hash = "sha256:0cc6749849c36f3cb3cc583084a26e6e483fbe01bb0ea30c1360ff5321953b64", size = 20740819, upload-time = "2026-12-01T14:22:13.119Z" },
 ]
 
 [[package]]
 name = "slima2a"
-version = "0.9.2"
+version = "0.9.3"
 source = { editable = "." }
 dependencies = [
     { name = "a2a-sdk", extra = ["sqlite", "telemetry"] },
@@ -1606,7 +1606,7 @@ testing = [
 [package.metadata]
 requires-dist = [
     { name = "a2a-sdk", extras = ["telemetry", "sqlite"], specifier = "==1.2.3" },
-    { name = "slim-bindings", specifier = ">=3.3.6,<4" },
+    { name = "slim-bindings", specifier = ">=3.5.0,<4" },
 ]
 
 [package.metadata.requires-dev]

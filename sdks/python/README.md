@@ -8,7 +8,7 @@ identities for authentication and addressing.
 
 ## Requirements
 
-- `slim-bindings` 3.3.x (3.3.6 or later)
+- `slim-bindings` 3.x (3.5.0 or later)
 - `a2a-sdk` 1.1.x
 
 Both A2A protocol versions are supported: v1.0 (`slima2a.types.v1`, the default)
@@ -16,7 +16,7 @@ and v0.3 (`slima2a.types.v0`, via the compatibility layer in `slima2a.compat.v3_
 
 ## Compile the protobuf
 
-- Refer to this [documentation](https://docs.agntcy.org/slim/slim-slimrpc-compiler/) to download the slimrpc compiler for your system (`agntcy-protoc-slimrpc-plugin` 3.x, matching `slim-bindings` 3.x) and make sure to have it in $PATH.
+- Refer to this [documentation](https://docs.agntcy.org/slim/slim-slimrpc-compiler/) to download the slimrpc compiler for your system (`agntcy-protoc-slimrpc-plugin` 3.x, 3.1.0 or later, matching `slim-bindings` 3.x) and make sure to have it in $PATH.
 - Install [bufbuild](https://buf.build/docs/cli/installation/)
 
 Run the following from the repo root:

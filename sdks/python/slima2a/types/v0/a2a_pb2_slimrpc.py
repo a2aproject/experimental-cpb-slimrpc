@@ -43,14 +43,18 @@ class A2AServiceStub:
             timeout,
             metadata,
         )
-        while True:
-            stream_msg = await response_stream.next_async()
-            if stream_msg.is_end():
-                break
-            if stream_msg.is_error():
-                raise stream_msg[0]
-            if stream_msg.is_data():
-                yield a2a__pb2.StreamResponse.FromString(stream_msg[0])
+        try:
+            while True:
+                stream_msg = await response_stream.next_async()
+                if stream_msg.is_end():
+                    break
+                if stream_msg.is_error():
+                    raise stream_msg[0]
+                if stream_msg.is_data():
+                    yield a2a__pb2.StreamResponse.FromString(stream_msg[0])
+        finally:
+            # Stops the call if the caller left early; does nothing once it ended.
+            response_stream.cancel()
 
     async def GetTask(self, request: a2a__pb2.GetTaskRequest, timeout: Optional[timedelta] = None, metadata: Optional[dict[str, str]] = None) -> a2a__pb2.Task:
         """Call GetTask method."""
@@ -83,14 +87,18 @@ class A2AServiceStub:
             timeout,
             metadata,
         )
-        while True:
-            stream_msg = await response_stream.next_async()
-            if stream_msg.is_end():
-                break
-            if stream_msg.is_error():
-                raise stream_msg[0]
-            if stream_msg.is_data():
-                yield a2a__pb2.StreamResponse.FromString(stream_msg[0])
+        try:
+            while True:
+                stream_msg = await response_stream.next_async()
+                if stream_msg.is_end():
+                    break
+                if stream_msg.is_error():
+                    raise stream_msg[0]
+                if stream_msg.is_data():
+                    yield a2a__pb2.StreamResponse.FromString(stream_msg[0])
+        finally:
+            # Stops the call if the caller left early; does nothing once it ended.
+            response_stream.cancel()
 
     async def CreateTaskPushNotificationConfig(self, request: a2a__pb2.CreateTaskPushNotificationConfigRequest, timeout: Optional[timedelta] = None, metadata: Optional[dict[str, str]] = None) -> a2a__pb2.TaskPushNotificationConfig:
         """Call CreateTaskPushNotificationConfig method."""
@@ -174,14 +182,18 @@ class A2AServiceGroupStub:
             timeout,
             metadata,
         )
-        while True:
-            msg = await reader.next_async()
-            if msg.is_end():
-                break
-            if msg.is_error():
-                raise msg.error
-            if msg.is_data():
-                yield msg.item.context, a2a__pb2.SendMessageResponse.FromString(msg.item.message)
+        try:
+            while True:
+                msg = await reader.next_async()
+                if msg.is_end():
+                    break
+                if msg.is_error():
+                    raise msg.error
+                if msg.is_data():
+                    yield msg.item.context, a2a__pb2.SendMessageResponse.FromString(msg.item.message)
+        finally:
+            # Stops the call if the caller left early; does nothing once it ended.
+            reader.cancel()
 
     async def SendStreamingMessage(self, request: a2a__pb2.SendMessageRequest, timeout: Optional[timedelta] = None, metadata: Optional[dict[str, str]] = None):
         """Multicast SendStreamingMessage: streaming responses per server."""
@@ -192,14 +204,18 @@ class A2AServiceGroupStub:
             timeout,
             metadata,
         )
-        while True:
-            msg = await reader.next_async()
-            if msg.is_end():
-                break
-            if msg.is_error():
-                raise msg.error
-            if msg.is_data():
-                yield msg.item.context, a2a__pb2.StreamResponse.FromString(msg.item.message)
+        try:
+            while True:
+                msg = await reader.next_async()
+                if msg.is_end():
+                    break
+                if msg.is_error():
+                    raise msg.error
+                if msg.is_data():
+                    yield msg.item.context, a2a__pb2.StreamResponse.FromString(msg.item.message)
+        finally:
+            # Stops the call if the caller left early; does nothing once it ended.
+            reader.cancel()
 
     async def GetTask(self, request: a2a__pb2.GetTaskRequest, timeout: Optional[timedelta] = None, metadata: Optional[dict[str, str]] = None):
         """Multicast GetTask: one response per server."""
@@ -210,14 +226,18 @@ class A2AServiceGroupStub:
             timeout,
             metadata,
         )
-        while True:
-            msg = await reader.next_async()
-            if msg.is_end():
-                break
-            if msg.is_error():
-                raise msg.error
-            if msg.is_data():
-                yield msg.item.context, a2a__pb2.Task.FromString(msg.item.message)
+        try:
+            while True:
+                msg = await reader.next_async()
+                if msg.is_end():
+                    break
+                if msg.is_error():
+                    raise msg.error
+                if msg.is_data():
+                    yield msg.item.context, a2a__pb2.Task.FromString(msg.item.message)
+        finally:
+            # Stops the call if the caller left early; does nothing once it ended.
+            reader.cancel()
 
     async def CancelTask(self, request: a2a__pb2.CancelTaskRequest, timeout: Optional[timedelta] = None, metadata: Optional[dict[str, str]] = None):
         """Multicast CancelTask: one response per server."""
@@ -228,14 +248,18 @@ class A2AServiceGroupStub:
             timeout,
             metadata,
         )
-        while True:
-            msg = await reader.next_async()
-            if msg.is_end():
-                break
-            if msg.is_error():
-                raise msg.error
-            if msg.is_data():
-                yield msg.item.context, a2a__pb2.Task.FromString(msg.item.message)
+        try:
+            while True:
+                msg = await reader.next_async()
+                if msg.is_end():
+                    break
+                if msg.is_error():
+                    raise msg.error
+                if msg.is_data():
+                    yield msg.item.context, a2a__pb2.Task.FromString(msg.item.message)
+        finally:
+            # Stops the call if the caller left early; does nothing once it ended.
+            reader.cancel()
 
     async def TaskSubscription(self, request: a2a__pb2.TaskSubscriptionRequest, timeout: Optional[timedelta] = None, metadata: Optional[dict[str, str]] = None):
         """Multicast TaskSubscription: streaming responses per server."""
@@ -246,14 +270,18 @@ class A2AServiceGroupStub:
             timeout,
             metadata,
         )
-        while True:
-            msg = await reader.next_async()
-            if msg.is_end():
-                break
-            if msg.is_error():
-                raise msg.error
-            if msg.is_data():
-                yield msg.item.context, a2a__pb2.StreamResponse.FromString(msg.item.message)
+        try:
+            while True:
+                msg = await reader.next_async()
+                if msg.is_end():
+                    break
+                if msg.is_error():
+                    raise msg.error
+                if msg.is_data():
+                    yield msg.item.context, a2a__pb2.StreamResponse.FromString(msg.item.message)
+        finally:
+            # Stops the call if the caller left early; does nothing once it ended.
+            reader.cancel()
 
     async def CreateTaskPushNotificationConfig(self, request: a2a__pb2.CreateTaskPushNotificationConfigRequest, timeout: Optional[timedelta] = None, metadata: Optional[dict[str, str]] = None):
         """Multicast CreateTaskPushNotificationConfig: one response per server."""
@@ -264,14 +292,18 @@ class A2AServiceGroupStub:
             timeout,
             metadata,
         )
-        while True:
-            msg = await reader.next_async()
-            if msg.is_end():
-                break
-            if msg.is_error():
-                raise msg.error
-            if msg.is_data():
-                yield msg.item.context, a2a__pb2.TaskPushNotificationConfig.FromString(msg.item.message)
+        try:
+            while True:
+                msg = await reader.next_async()
+                if msg.is_end():
+                    break
+                if msg.is_error():
+                    raise msg.error
+                if msg.is_data():
+                    yield msg.item.context, a2a__pb2.TaskPushNotificationConfig.FromString(msg.item.message)
+        finally:
+            # Stops the call if the caller left early; does nothing once it ended.
+            reader.cancel()
 
     async def GetTaskPushNotificationConfig(self, request: a2a__pb2.GetTaskPushNotificationConfigRequest, timeout: Optional[timedelta] = None, metadata: Optional[dict[str, str]] = None):
         """Multicast GetTaskPushNotificationConfig: one response per server."""
@@ -282,14 +314,18 @@ class A2AServiceGroupStub:
             timeout,
             metadata,
         )
-        while True:
-            msg = await reader.next_async()
-            if msg.is_end():
-                break
-            if msg.is_error():
-                raise msg.error
-            if msg.is_data():
-                yield msg.item.context, a2a__pb2.TaskPushNotificationConfig.FromString(msg.item.message)
+        try:
+            while True:
+                msg = await reader.next_async()
+                if msg.is_end():
+                    break
+                if msg.is_error():
+                    raise msg.error
+                if msg.is_data():
+                    yield msg.item.context, a2a__pb2.TaskPushNotificationConfig.FromString(msg.item.message)
+        finally:
+            # Stops the call if the caller left early; does nothing once it ended.
+            reader.cancel()
 
     async def ListTaskPushNotificationConfig(self, request: a2a__pb2.ListTaskPushNotificationConfigRequest, timeout: Optional[timedelta] = None, metadata: Optional[dict[str, str]] = None):
         """Multicast ListTaskPushNotificationConfig: one response per server."""
@@ -300,14 +336,18 @@ class A2AServiceGroupStub:
             timeout,
             metadata,
         )
-        while True:
-            msg = await reader.next_async()
-            if msg.is_end():
-                break
-            if msg.is_error():
-                raise msg.error
-            if msg.is_data():
-                yield msg.item.context, a2a__pb2.ListTaskPushNotificationConfigResponse.FromString(msg.item.message)
+        try:
+            while True:
+                msg = await reader.next_async()
+                if msg.is_end():
+                    break
+                if msg.is_error():
+                    raise msg.error
+                if msg.is_data():
+                    yield msg.item.context, a2a__pb2.ListTaskPushNotificationConfigResponse.FromString(msg.item.message)
+        finally:
+            # Stops the call if the caller left early; does nothing once it ended.
+            reader.cancel()
 
     async def GetAgentCard(self, request: a2a__pb2.GetAgentCardRequest, timeout: Optional[timedelta] = None, metadata: Optional[dict[str, str]] = None):
         """Multicast GetAgentCard: one response per server."""
@@ -318,14 +358,18 @@ class A2AServiceGroupStub:
             timeout,
             metadata,
         )
-        while True:
-            msg = await reader.next_async()
-            if msg.is_end():
-                break
-            if msg.is_error():
-                raise msg.error
-            if msg.is_data():
-                yield msg.item.context, a2a__pb2.AgentCard.FromString(msg.item.message)
+        try:
+            while True:
+                msg = await reader.next_async()
+                if msg.is_end():
+                    break
+                if msg.is_error():
+                    raise msg.error
+                if msg.is_data():
+                    yield msg.item.context, a2a__pb2.AgentCard.FromString(msg.item.message)
+        finally:
+            # Stops the call if the caller left early; does nothing once it ended.
+            reader.cancel()
 
     async def DeleteTaskPushNotificationConfig(self, request: a2a__pb2.DeleteTaskPushNotificationConfigRequest, timeout: Optional[timedelta] = None, metadata: Optional[dict[str, str]] = None):
         """Multicast DeleteTaskPushNotificationConfig: one response per server."""
@@ -336,14 +380,18 @@ class A2AServiceGroupStub:
             timeout,
             metadata,
         )
-        while True:
-            msg = await reader.next_async()
-            if msg.is_end():
-                break
-            if msg.is_error():
-                raise msg.error
-            if msg.is_data():
-                yield msg.item.context, google__protobuf__empty_pb2.Empty.FromString(msg.item.message)
+        try:
+            while True:
+                msg = await reader.next_async()
+                if msg.is_end():
+                    break
+                if msg.is_error():
+                    raise msg.error
+                if msg.is_data():
+                    yield msg.item.context, google__protobuf__empty_pb2.Empty.FromString(msg.item.message)
+        finally:
+            # Stops the call if the caller left early; does nothing once it ended.
+            reader.cancel()
 
 
 
