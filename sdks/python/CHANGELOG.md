@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.4](https://github.com/agntcy/slim-a2a-python/compare/v0.9.3...v0.9.4) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** update a2a-sdk to v1.3.1 ([#52](https://github.com/agntcy/slim-a2a-python/issues/52)) ([d3cf833](https://github.com/agntcy/slim-a2a-python/commit/d3cf8331bcfcb02e723eca389d2a422335ce371a))
+* **deps:** upgrade to slim-bindings 3.5.0 ([796bc2f](https://github.com/agntcy/slim-a2a-python/commit/796bc2ff190a8a754b3c34209f33e79fac77ce1e))
+
 ## [0.9.3](https://github.com/agntcy/slim-a2a-python/compare/v0.9.2...v0.9.3) (2026-10-22)
 
 
