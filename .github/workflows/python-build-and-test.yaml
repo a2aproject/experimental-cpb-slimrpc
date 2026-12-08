@@ -2,13 +2,17 @@
 # SPDX-License-Identifier: Apache-2.0
 
 ---
-name: ci-build-and-test
+name: python-build-and-test
 
 on:
   push:
     branches:
       - main
+    paths:
+      - 'sdks/python/**'
   pull_request:
+    paths:
+      - 'sdks/python/**'
   merge_group:
 
 permissions:
@@ -21,7 +25,7 @@ concurrency:
 jobs:
   build-wheels:
     name: Build slima2a
-    uses: ./.github/workflows/reusable-python-build-and-test.yaml
+    uses: ./.github/workflows/python-reusable-build-and-test.yaml
     with:
       package: slima2a
-      working-directory: .
+      working-directory: sdks/python

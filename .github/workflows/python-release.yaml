@@ -2,27 +2,27 @@
 # SPDX-License-Identifier: Apache-2.0
 
 ---
-name: ci-release-python
+name: python-release
 
 on:
   push:
     tags:
-      - 'v*'
+      - 'python/v*'
 
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 jobs:
   build-wheels:
     name: Build slima2a
-    uses: ./.github/workflows/reusable-python-build-and-test.yaml
+    uses: ./.github/workflows/python-reusable-build-and-test.yaml
     with:
       package: slima2a
-      working-directory: .
+      working-directory: sdks/python
 
   pypi-publish:
     name: Upload release to PyPI

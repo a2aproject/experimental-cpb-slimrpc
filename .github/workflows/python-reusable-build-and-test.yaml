@@ -1,6 +1,9 @@
+# Copyright AGNTCY Contributors (https://github.com/agntcy)
+# SPDX-License-Identifier: Apache-2.0
+
 ---
 
-name: python-build-and-test
+name: python-reusable-build-and-test
 on:
   workflow_call:
     inputs:
@@ -10,10 +13,10 @@ on:
         type: string
         default: ubuntu-latest
       working-directory:
-        description: Working directory
+        description: Working directory (relative to repo root)
         required: false
         type: string
-        default: ""
+        default: sdks/python
       prefix:
         description: Taskfile task prefix
         required: false
@@ -65,7 +68,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Setup UV
         id: setup-uv
-        uses: ./.github/actions/setup-python
+        uses: ./sdks/python/.github/actions/setup-python
         with:
           uv-install: true
       - name: lint
@@ -85,7 +88,7 @@ jobs:
           fetch-depth: 0
       - name: Setup UV
         id: setup-uv
-        uses: ./.github/actions/setup-python
+        uses: ./sdks/python/.github/actions/setup-python
         with:
           uv-install: true
       - name: Run test
@@ -105,7 +108,7 @@ jobs:
           fetch-depth: 0
       - name: Setup UV
         id: setup-uv
-        uses: ./.github/actions/setup-python
+        uses: ./sdks/python/.github/actions/setup-python
         with:
           uv-install: true
       - name: Build package
