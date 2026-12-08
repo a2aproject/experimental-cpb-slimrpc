@@ -64,6 +64,7 @@ https://a2a-protocol.org/bindings/experimental-slimrpc/v1
 | `v1` | [`spec/v1/slimrpc.md`](spec/v1/slimrpc.md) | Core binding specification — protocol requirements, SLIM addressing, service parameters, method inventory, error mapping, streaming, authentication, and Agent Card declaration |
 | `v1` | [`spec/v1/slimrpc-multicast.md`](spec/v1/slimrpc-multicast.md) | Multicast RPC — sending a single message to multiple agents simultaneously via SLIM group channels, client discovery, and response collection |
 | `v1` | [`spec/v1/slimrpc-broadcast-live.md`](spec/v1/slimrpc-broadcast-live.md) | Broadcast Live Messaging — group-chat model on a SLIM group channel using `SendLiveMessage` with `slimrpc-live-routing: broadcast`; peer outputs are translated into inputs and recorded in each agent's task timeline |
+| `v1` | [`spec/v1/slimrpc-collaborative-task.md`](spec/v1/slimrpc-collaborative-task.md) | SLIMRPC profile for the [A2A Collaborative Task](https://github.com/a2aproject/experimental-ext-collaborative-task/blob/main/spec/v1/a2a-collaborative-task.md) extension — transport mode selection, SLIM group channel setup, metadata, and Agent Card declaration |
 
 ## Examples
 
