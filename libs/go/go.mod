@@ -1,4 +1,4 @@
-module github.com/a2aproject/experimental-cpb-slimrpc/sdks/go
+module github.com/a2aproject/experimental-cpb-slimrpc/libs/go
 
 go 1.26.0
 
