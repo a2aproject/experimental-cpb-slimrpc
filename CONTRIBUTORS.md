@@ -1,4 +1,4 @@
-# Contributors to SLIM
+# Contributors
 
 CONTRIBUTOR file should only contain list of copyright holder (i.e. employers of
 maintainers). All files that support comments should include standard header for

@@ -9,10 +9,10 @@ on:
     branches:
       - main
     paths:
-      - 'sdks/python/**'
+      - 'libs/python/**'
   pull_request:
     paths:
-      - 'sdks/python/**'
+      - 'libs/python/**'
   merge_group:
 
 permissions:
@@ -28,4 +28,4 @@ jobs:
     uses: ./.github/workflows/python-reusable-build-and-test.yaml
     with:
       package: slima2a
-      working-directory: sdks/python
+      working-directory: libs/python
