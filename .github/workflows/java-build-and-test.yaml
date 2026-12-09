@@ -1,13 +1,16 @@
 # Copyright AGNTCY Contributors (https://github.com/agntcy)
 # SPDX-License-Identifier: Apache-2.0
 
-name: CI
+name: java-build-and-test
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
+    paths:
+      - 'libs/java/**'
   pull_request:
-    branches: [ main ]
+    paths:
+      - 'libs/java/**'
   merge_group:
 
 permissions:
@@ -16,6 +19,10 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: libs/java
 
 jobs:
   build:
