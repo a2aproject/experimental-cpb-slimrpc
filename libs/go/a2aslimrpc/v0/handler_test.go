@@ -15,16 +15,16 @@ import (
 	"testing"
 	"time"
 
+	a2agopb "github.com/a2aproject/a2a-go/a2apb"
 	"github.com/a2aproject/a2a-go/v2/a2a"
-	a2agopb "github.com/a2aproject/a2a-go/v2/a2apb/v1"
-	"github.com/a2aproject/a2a-go/v2/a2apb/v1/pbconv"
+	"github.com/a2aproject/a2a-go/v2/a2apb/v0/pbconv"
 	"github.com/a2aproject/a2a-go/v2/a2asrv"
 	slim_bindings "github.com/agntcy/slim-bindings-go/v3"
 	slim_rpc "github.com/agntcy/slim-bindings-go/v3/slim_rpc"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	ourpb "github.com/a2aproject/experimental-cpb-slimrpc/sdks/go/a2apb/v1"
+	ourpb "github.com/a2aproject/experimental-cpb-slimrpc/libs/go/a2apb/v0"
 )
 
 func TestMain(m *testing.M) {
@@ -255,9 +255,12 @@ func (m *mockRequestHandler) GetExtendedAgentCard(ctx context.Context, req *a2a.
 
 // defaultSendMessageFn, defaultSendMessageStreamFn, defaultSubscribeToTaskFn are the
 // default mock implementations used by SendMessage, SendStreamingMessage, and
-// SubscribeToTask tests respectively.
+// TaskSubscription tests respectively.
 
 var defaultSendMessageFn = func(_ context.Context, req *a2a.SendMessageRequest) (a2a.SendMessageResult, error) {
+	if req == nil || req.Message == nil {
+		return nil, errors.New("nil message")
+	}
 	if req.Message.ID == "handler-error" {
 		return nil, errors.New("handler error")
 	}
@@ -274,6 +277,11 @@ var defaultSendMessageFn = func(_ context.Context, req *a2a.SendMessageRequest) 
 }
 
 var defaultSendMessageStreamFn = func(_ context.Context, req *a2a.SendMessageRequest) iter.Seq2[a2a.Event, error] {
+	if req == nil || req.Message == nil {
+		return func(yield func(a2a.Event, error) bool) {
+			yield(nil, errors.New("nil message"))
+		}
+	}
 	if req.Message.ID == "handler-error" {
 		return func(yield func(a2a.Event, error) bool) {
 			yield(nil, errors.New("handler stream error"))
@@ -368,7 +376,7 @@ func TestHandler_GetTask(t *testing.T) {
 	}{
 		{
 			name: "success",
-			req:  &a2agopb.GetTaskRequest{Id: string(taskID)},
+			req:  &a2agopb.GetTaskRequest{Name: fmt.Sprintf("tasks/%s", taskID)},
 			want: &a2agopb.Task{
 				Id:        string(taskID),
 				ContextId: "test-context",
@@ -378,7 +386,7 @@ func TestHandler_GetTask(t *testing.T) {
 		},
 		{
 			name: "success with history",
-			req:  &a2agopb.GetTaskRequest{Id: string(taskID), HistoryLength: proto.Int32(10)},
+			req:  &a2agopb.GetTaskRequest{Name: fmt.Sprintf("tasks/%s", taskID), HistoryLength: 10},
 			want: &a2agopb.Task{
 				Id:        string(taskID),
 				ContextId: "test-context",
@@ -387,13 +395,18 @@ func TestHandler_GetTask(t *testing.T) {
 			wantQuery: &a2a.GetTaskRequest{ID: taskID, HistoryLength: &historyLen},
 		},
 		{
+			name:    "invalid name",
+			req:     &a2agopb.GetTaskRequest{Name: "invalid/name"},
+			wantErr: true,
+		},
+		{
 			name:    "handler error",
-			req:     &a2agopb.GetTaskRequest{Id: "handler-error"},
+			req:     &a2agopb.GetTaskRequest{Name: "tasks/handler-error"},
 			wantErr: true,
 		},
 		{
 			name:    "response conversion error",
-			req:     &a2agopb.GetTaskRequest{Id: string(badMetaTaskID)},
+			req:     &a2agopb.GetTaskRequest{Name: fmt.Sprintf("tasks/%s", badMetaTaskID)},
 			wantErr: true,
 		},
 	}
@@ -421,12 +434,16 @@ func TestHandler_GetTask(t *testing.T) {
 	}
 
 	t.Run("request decode error", func(t *testing.T) {
-		client := startTestServer(t, &mockRequestHandler{}, withHandlerConverter(&mockConverter{
+		client := startTestServer(t, &mockRequestHandler{
+			tasks: map[a2a.TaskID]*a2a.Task{
+				"task-1": {ID: "task-1", ContextID: "ctx-1", Status: a2a.TaskStatus{State: a2a.TaskStateSubmitted}, Artifacts: []*a2a.Artifact{}, History: []*a2a.Message{}},
+			},
+		}, withHandlerConverter(&mockConverter{
 			fromProtoGetTaskRequestFn: func(*a2agopb.GetTaskRequest) (*a2a.GetTaskRequest, error) {
 				return nil, errors.New("forced converter error")
 			},
 		}))
-		_, err := client.GetTask(ctx, &a2agopb.GetTaskRequest{Id: "task-1"})
+		_, err := client.GetTask(ctx, &a2agopb.GetTaskRequest{Name: "tasks/task-1"})
 		if err == nil {
 			t.Fatal("expected error, got nil")
 		}
@@ -435,20 +452,14 @@ func TestHandler_GetTask(t *testing.T) {
 	t.Run("response encode error", func(t *testing.T) {
 		client := startTestServer(t, &mockRequestHandler{
 			tasks: map[a2a.TaskID]*a2a.Task{
-				"task-1": {
-					ID:        "task-1",
-					ContextID: "ctx-1",
-					Status:    a2a.TaskStatus{State: a2a.TaskStateSubmitted},
-					Artifacts: []*a2a.Artifact{},
-					History:   []*a2a.Message{},
-				},
+				"task-1": {ID: "task-1", ContextID: "ctx-1", Status: a2a.TaskStatus{State: a2a.TaskStateSubmitted}, Artifacts: []*a2a.Artifact{}, History: []*a2a.Message{}},
 			},
 		}, withHandlerConverter(&mockConverter{
 			toProtoTaskFn: func(*a2a.Task) (*a2agopb.Task, error) {
 				return nil, errors.New("forced converter error")
 			},
 		}))
-		_, err := client.GetTask(ctx, &a2agopb.GetTaskRequest{Id: "task-1"})
+		_, err := client.GetTask(ctx, &a2agopb.GetTaskRequest{Name: "tasks/task-1"})
 		if err == nil {
 			t.Fatal("expected error, got nil")
 		}
@@ -483,21 +494,30 @@ func TestHandler_ListTasks(t *testing.T) {
 					{Id: string(taskID2), ContextId: "test-context2", Status: &a2agopb.TaskStatus{State: a2agopb.TaskState_TASK_STATE_COMPLETED}},
 					{Id: string(taskID3), ContextId: "test-context1", Status: &a2agopb.TaskStatus{State: a2agopb.TaskState_TASK_STATE_WORKING}},
 				},
-				TotalSize: 3,
+				TotalSize:     3,
+				NextPageToken: "",
 			},
-			wantParams: &a2a.ListTasksRequest{},
+			wantParams: &a2a.ListTasksRequest{
+				Status: a2a.TaskStateUnspecified,
+			},
 		},
 		{
 			name: "success with context filter",
-			req:  &a2agopb.ListTasksRequest{ContextId: "test-context1"},
+			req: &a2agopb.ListTasksRequest{
+				ContextId: "test-context1",
+			},
 			want: &a2agopb.ListTasksResponse{
 				Tasks: []*a2agopb.Task{
 					{Id: string(taskID1), ContextId: "test-context1", Status: &a2agopb.TaskStatus{State: a2agopb.TaskState_TASK_STATE_SUBMITTED}},
 					{Id: string(taskID3), ContextId: "test-context1", Status: &a2agopb.TaskStatus{State: a2agopb.TaskState_TASK_STATE_WORKING}},
 				},
-				TotalSize: 2,
+				TotalSize:     2,
+				NextPageToken: "",
 			},
-			wantParams: &a2a.ListTasksRequest{ContextID: "test-context1"},
+			wantParams: &a2a.ListTasksRequest{
+				ContextID: "test-context1",
+				Status:    a2a.TaskStateUnspecified,
+			},
 		},
 	}
 
@@ -514,13 +534,14 @@ func TestHandler_ListTasks(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ListTasks() got unexpected error: %v", err)
 			}
+			// Sort both sides to make comparison order-independent.
 			sort.Slice(resp.Tasks, func(i, j int) bool { return resp.Tasks[i].Id < resp.Tasks[j].Id })
 			sort.Slice(tt.want.Tasks, func(i, j int) bool { return tt.want.Tasks[i].Id < tt.want.Tasks[j].Id })
 			if !proto.Equal(resp, tt.want) {
 				t.Fatalf("ListTasks() got = %v, want %v", resp, tt.want)
 			}
 			if tt.wantParams != nil && !reflect.DeepEqual(mockHandler.capturedListTasksRequest, tt.wantParams) {
-				t.Errorf("OnListTasks() params got = %v, want %v", mockHandler.capturedListTasksRequest, tt.wantParams)
+				t.Errorf("OnListTasks() query got = %v, want %v", mockHandler.capturedListTasksRequest, tt.wantParams)
 			}
 		})
 	}
@@ -544,7 +565,11 @@ func TestHandler_ListTasks(t *testing.T) {
 	})
 
 	t.Run("request decode error", func(t *testing.T) {
-		client := startTestServer(t, &mockRequestHandler{}, withHandlerConverter(&mockConverter{
+		client := startTestServer(t, &mockRequestHandler{
+			tasks: map[a2a.TaskID]*a2a.Task{
+				"task-1": {ID: "task-1", ContextID: "ctx-1", Status: a2a.TaskStatus{State: a2a.TaskStateSubmitted}, Artifacts: []*a2a.Artifact{}, History: []*a2a.Message{}},
+			},
+		}, withHandlerConverter(&mockConverter{
 			fromProtoListTasksRequestFn: func(*a2agopb.ListTasksRequest) (*a2a.ListTasksRequest, error) {
 				return nil, errors.New("forced converter error")
 			},
@@ -558,13 +583,7 @@ func TestHandler_ListTasks(t *testing.T) {
 	t.Run("response encode error", func(t *testing.T) {
 		client := startTestServer(t, &mockRequestHandler{
 			tasks: map[a2a.TaskID]*a2a.Task{
-				"task-1": {
-					ID:        "task-1",
-					ContextID: "ctx-1",
-					Status:    a2a.TaskStatus{State: a2a.TaskStateSubmitted},
-					Artifacts: []*a2a.Artifact{},
-					History:   []*a2a.Message{},
-				},
+				"task-1": {ID: "task-1", ContextID: "ctx-1", Status: a2a.TaskStatus{State: a2a.TaskStateSubmitted}, Artifacts: []*a2a.Artifact{}, History: []*a2a.Message{}},
 			},
 		}, withHandlerConverter(&mockConverter{
 			toProtoListTasksResponseFn: func(*a2a.ListTasksResponse) (*a2agopb.ListTasksResponse, error) {
@@ -602,18 +621,23 @@ func TestHandler_CancelTask(t *testing.T) {
 	}{
 		{
 			name:       "success",
-			req:        &a2agopb.CancelTaskRequest{Id: string(taskID)},
-			want:       &a2agopb.Task{Id: string(taskID), ContextId: "test-context", Status: &a2agopb.TaskStatus{State: a2agopb.TaskState_TASK_STATE_CANCELED}},
+			req:        &a2agopb.CancelTaskRequest{Name: fmt.Sprintf("tasks/%s", taskID)},
+			want:       &a2agopb.Task{Id: string(taskID), ContextId: "test-context", Status: &a2agopb.TaskStatus{State: a2agopb.TaskState_TASK_STATE_CANCELLED}},
 			wantParams: &a2a.CancelTaskRequest{ID: taskID},
 		},
 		{
+			name:    "invalid name",
+			req:     &a2agopb.CancelTaskRequest{Name: "invalid/name"},
+			wantErr: true,
+		},
+		{
 			name:    "handler error",
-			req:     &a2agopb.CancelTaskRequest{Id: "handler-error"},
+			req:     &a2agopb.CancelTaskRequest{Name: "tasks/handler-error"},
 			wantErr: true,
 		},
 		{
 			name:    "response conversion error",
-			req:     &a2agopb.CancelTaskRequest{Id: string(badMetaTaskID)},
+			req:     &a2agopb.CancelTaskRequest{Name: fmt.Sprintf("tasks/%s", badMetaTaskID)},
 			wantErr: true,
 		},
 	}
@@ -641,12 +665,16 @@ func TestHandler_CancelTask(t *testing.T) {
 	}
 
 	t.Run("request decode error", func(t *testing.T) {
-		client := startTestServer(t, &mockRequestHandler{}, withHandlerConverter(&mockConverter{
-			fromProtoCancelTaskRequestFn: func(*a2agopb.CancelTaskRequest) (*a2a.CancelTaskRequest, error) {
-				return nil, errors.New("forced converter error")
+		client := startTestServer(t, &mockRequestHandler{
+			tasks: map[a2a.TaskID]*a2a.Task{
+				"task-1": {ID: "task-1", ContextID: "ctx-1"},
+			},
+		}, withHandlerConverter(&mockConverter{
+			extractTaskIDFn: func(string) (a2a.TaskID, error) {
+				return "", errors.New("forced converter error")
 			},
 		}))
-		_, err := client.CancelTask(ctx, &a2agopb.CancelTaskRequest{Id: "task-1"})
+		_, err := client.CancelTask(ctx, &a2agopb.CancelTaskRequest{Name: "tasks/task-1"})
 		if err == nil {
 			t.Fatal("expected error, got nil")
 		}
@@ -655,20 +683,14 @@ func TestHandler_CancelTask(t *testing.T) {
 	t.Run("response encode error", func(t *testing.T) {
 		client := startTestServer(t, &mockRequestHandler{
 			tasks: map[a2a.TaskID]*a2a.Task{
-				"task-1": {
-					ID:        "task-1",
-					ContextID: "ctx-1",
-					Status:    a2a.TaskStatus{State: a2a.TaskStateSubmitted},
-					Artifacts: []*a2a.Artifact{},
-					History:   []*a2a.Message{},
-				},
+				"task-1": {ID: "task-1", ContextID: "ctx-1"},
 			},
 		}, withHandlerConverter(&mockConverter{
 			toProtoTaskFn: func(*a2a.Task) (*a2agopb.Task, error) {
 				return nil, errors.New("forced converter error")
 			},
 		}))
-		_, err := client.CancelTask(ctx, &a2agopb.CancelTaskRequest{Id: "task-1"})
+		_, err := client.CancelTask(ctx, &a2agopb.CancelTaskRequest{Name: "tasks/task-1"})
 		if err == nil {
 			t.Fatal("expected error, got nil")
 		}
@@ -692,23 +714,23 @@ func TestHandler_SendMessage(t *testing.T) {
 		{
 			name: "message sent successfully without config",
 			req: &a2agopb.SendMessageRequest{
-				Message: &a2agopb.Message{
+				Request: &a2agopb.Message{
 					MessageId: "req-msg-123",
 					TaskId:    "test-task-123",
 					Role:      a2agopb.Role_ROLE_USER,
 					Parts: []*a2agopb.Part{
-						{Content: &a2agopb.Part_Text{Text: "Hello Agent"}},
+						{Part: &a2agopb.Part_Text{Text: "Hello Agent"}},
 					},
 				},
 			},
 			want: &a2agopb.SendMessageResponse{
-				Payload: &a2agopb.SendMessageResponse_Message{
-					Message: &a2agopb.Message{
+				Payload: &a2agopb.SendMessageResponse_Msg{
+					Msg: &a2agopb.Message{
 						MessageId: "req-msg-123-response",
 						TaskId:    "test-task-123",
 						Role:      a2agopb.Role_ROLE_AGENT,
 						Parts: []*a2agopb.Part{
-							{Content: &a2agopb.Part_Text{Text: "Hello Agent"}},
+							{Part: &a2agopb.Part_Text{Text: "Hello Agent"}},
 						},
 					},
 				},
@@ -730,8 +752,8 @@ func TestHandler_SendMessage(t *testing.T) {
 		{
 			name: "invalid request",
 			req: &a2agopb.SendMessageRequest{
-				Message: &a2agopb.Message{
-					Parts: []*a2agopb.Part{{Content: nil}},
+				Request: &a2agopb.Message{
+					Parts: []*a2agopb.Part{{Part: nil}},
 				},
 			},
 			wantErr: true,
@@ -739,13 +761,7 @@ func TestHandler_SendMessage(t *testing.T) {
 		{
 			name: "handler error",
 			req: &a2agopb.SendMessageRequest{
-				Message: &a2agopb.Message{
-					MessageId: "handler-error",
-					Role:      a2agopb.Role_ROLE_USER,
-					Parts: []*a2agopb.Part{
-						{Content: &a2agopb.Part_Text{Text: "Hello Agent"}},
-					},
-				},
+				Request: &a2agopb.Message{MessageId: "handler-error"},
 			},
 			wantErr: true,
 		},
@@ -768,20 +784,23 @@ func TestHandler_SendMessage(t *testing.T) {
 				t.Fatalf("SendMessage() got = %v, want %v", resp, tt.want)
 			}
 			if tt.wantParams != nil && !reflect.DeepEqual(mockHandler.capturedSendMessageRequest, tt.wantParams) {
-				t.Errorf("OnSendMessage() params got = %v, want %v", mockHandler.capturedSendMessageRequest, tt.wantParams)
+				t.Errorf("OnSendMessage() params got = %+v, want %+v", mockHandler.capturedSendMessageRequest, tt.wantParams)
 			}
 		})
 	}
 
 	t.Run("request decode error", func(t *testing.T) {
-		parts := []*a2agopb.Part{{Content: &a2agopb.Part_Text{Text: "hello"}}}
-		client := startTestServer(t, &mockRequestHandler{}, withHandlerConverter(&mockConverter{
+		client := startTestServer(t, &mockRequestHandler{
+			SendMessageFunc: func(_ context.Context, req *a2a.SendMessageRequest) (a2a.SendMessageResult, error) {
+				return &a2a.Message{ID: "resp", Role: a2a.MessageRoleAgent, Parts: req.Message.Parts}, nil
+			},
+		}, withHandlerConverter(&mockConverter{
 			fromProtoSendMessageRequestFn: func(*a2agopb.SendMessageRequest) (*a2a.SendMessageRequest, error) {
 				return nil, errors.New("forced converter error")
 			},
 		}))
 		_, err := client.SendMessage(ctx, &a2agopb.SendMessageRequest{
-			Message: &a2agopb.Message{MessageId: "m1", Role: a2agopb.Role_ROLE_USER, Parts: parts},
+			Request: &a2agopb.Message{MessageId: "m1", Role: a2agopb.Role_ROLE_USER, Parts: []*a2agopb.Part{{Part: &a2agopb.Part_Text{Text: "hello"}}}},
 		})
 		if err == nil {
 			t.Fatal("expected error, got nil")
@@ -789,7 +808,6 @@ func TestHandler_SendMessage(t *testing.T) {
 	})
 
 	t.Run("response encode error", func(t *testing.T) {
-		parts := []*a2agopb.Part{{Content: &a2agopb.Part_Text{Text: "hello"}}}
 		client := startTestServer(t, &mockRequestHandler{
 			SendMessageFunc: func(_ context.Context, req *a2a.SendMessageRequest) (a2a.SendMessageResult, error) {
 				return &a2a.Message{ID: "resp", Role: a2a.MessageRoleAgent, Parts: req.Message.Parts}, nil
@@ -800,7 +818,7 @@ func TestHandler_SendMessage(t *testing.T) {
 			},
 		}))
 		_, err := client.SendMessage(ctx, &a2agopb.SendMessageRequest{
-			Message: &a2agopb.Message{MessageId: "m1", Role: a2agopb.Role_ROLE_USER, Parts: parts},
+			Request: &a2agopb.Message{MessageId: "m1", Role: a2agopb.Role_ROLE_USER, Parts: []*a2agopb.Part{{Part: &a2agopb.Part_Text{Text: "hello"}}}},
 		})
 		if err == nil {
 			t.Fatal("expected error, got nil")
@@ -819,7 +837,7 @@ func TestHandler_SendStreamingMessage(t *testing.T) {
 	msgID := "stream-req-1"
 	contextID := "stream-context-abc"
 	parts := []*a2agopb.Part{
-		{Content: &a2agopb.Part_Text{Text: "streaming hello"}},
+		{Part: &a2agopb.Part_Text{Text: "streaming hello"}},
 	}
 
 	tests := []struct {
@@ -832,7 +850,7 @@ func TestHandler_SendStreamingMessage(t *testing.T) {
 		{
 			name: "success",
 			req: &a2agopb.SendMessageRequest{
-				Message: &a2agopb.Message{
+				Request: &a2agopb.Message{
 					MessageId: msgID,
 					TaskId:    string(taskID),
 					ContextId: contextID,
@@ -860,8 +878,8 @@ func TestHandler_SendStreamingMessage(t *testing.T) {
 					},
 				},
 				{
-					Payload: &a2agopb.StreamResponse_Message{
-						Message: &a2agopb.Message{
+					Payload: &a2agopb.StreamResponse_Msg{
+						Msg: &a2agopb.Message{
 							MessageId: fmt.Sprintf("%s-response", msgID),
 							TaskId:    string(taskID),
 							Role:      a2agopb.Role_ROLE_AGENT,
@@ -888,8 +906,8 @@ func TestHandler_SendStreamingMessage(t *testing.T) {
 		{
 			name: "invalid request",
 			req: &a2agopb.SendMessageRequest{
-				Message: &a2agopb.Message{
-					Parts: []*a2agopb.Part{{Content: nil}},
+				Request: &a2agopb.Message{
+					Parts: []*a2agopb.Part{{Part: nil}},
 				},
 			},
 			wantErr: true,
@@ -897,11 +915,7 @@ func TestHandler_SendStreamingMessage(t *testing.T) {
 		{
 			name: "handler error",
 			req: &a2agopb.SendMessageRequest{
-				Message: &a2agopb.Message{
-					MessageId: "handler-error",
-					Role:      a2agopb.Role_ROLE_USER,
-					Parts:     parts,
-				},
+				Request: &a2agopb.Message{MessageId: "handler-error"},
 			},
 			wantErr: true,
 		},
@@ -979,10 +993,10 @@ func TestHandler_SendStreamingMessage(t *testing.T) {
 		}
 		badClient := startTestServer(t, badStreamMock)
 		stream, err := badClient.SendStreamingMessage(ctx, &a2agopb.SendMessageRequest{
-			Message: &a2agopb.Message{
+			Request: &a2agopb.Message{
 				MessageId: "conv-err-msg",
 				Role:      a2agopb.Role_ROLE_USER,
-				Parts:     []*a2agopb.Part{{Content: &a2agopb.Part_Text{Text: "trigger"}}},
+				Parts:     []*a2agopb.Part{{Part: &a2agopb.Part_Text{Text: "trigger"}}},
 			},
 		})
 		if err != nil {
@@ -998,20 +1012,24 @@ func TestHandler_SendStreamingMessage(t *testing.T) {
 	})
 
 	t.Run("request decode error", func(t *testing.T) {
-		parts := []*a2agopb.Part{{Content: &a2agopb.Part_Text{Text: "hello"}}}
-		client := startTestServer(t, &mockRequestHandler{}, withHandlerConverter(&mockConverter{
+		client := startTestServer(t, &mockRequestHandler{
+			SendMessageStreamFunc: func(_ context.Context, req *a2a.SendMessageRequest) iter.Seq2[a2a.Event, error] {
+				return func(yield func(a2a.Event, error) bool) {
+					yield(&a2a.Message{ID: "resp", Role: a2a.MessageRoleAgent, Parts: req.Message.Parts}, nil)
+				}
+			},
+		}, withHandlerConverter(&mockConverter{
 			fromProtoSendMessageRequestFn: func(*a2agopb.SendMessageRequest) (*a2a.SendMessageRequest, error) {
 				return nil, errors.New("forced converter error")
 			},
 		}))
 		stream, err := client.SendStreamingMessage(ctx, &a2agopb.SendMessageRequest{
-			Message: &a2agopb.Message{MessageId: "m1", Role: a2agopb.Role_ROLE_USER, Parts: parts},
+			Request: &a2agopb.Message{MessageId: "m1", Role: a2agopb.Role_ROLE_USER, Parts: []*a2agopb.Part{{Part: &a2agopb.Part_Text{Text: "hello"}}}},
 		})
 		mustHandlerStreamError(t, err, func() (*a2agopb.StreamResponse, error) { return stream.Recv() })
 	})
 
 	t.Run("response encode error", func(t *testing.T) {
-		parts := []*a2agopb.Part{{Content: &a2agopb.Part_Text{Text: "hello"}}}
 		client := startTestServer(t, &mockRequestHandler{
 			SendMessageStreamFunc: func(_ context.Context, req *a2a.SendMessageRequest) iter.Seq2[a2a.Event, error] {
 				return func(yield func(a2a.Event, error) bool) {
@@ -1024,13 +1042,13 @@ func TestHandler_SendStreamingMessage(t *testing.T) {
 			},
 		}))
 		stream, err := client.SendStreamingMessage(ctx, &a2agopb.SendMessageRequest{
-			Message: &a2agopb.Message{MessageId: "m1", Role: a2agopb.Role_ROLE_USER, Parts: parts},
+			Request: &a2agopb.Message{MessageId: "m1", Role: a2agopb.Role_ROLE_USER, Parts: []*a2agopb.Part{{Part: &a2agopb.Part_Text{Text: "hello"}}}},
 		})
 		mustHandlerStreamError(t, err, func() (*a2agopb.StreamResponse, error) { return stream.Recv() })
 	})
 }
 
-func TestHandler_SubscribeToTask(t *testing.T) {
+func TestHandler_TaskSubscription(t *testing.T) {
 	ctx := t.Context()
 	mockHandler := &mockRequestHandler{
 		SubscribeToTaskFunc: defaultSubscribeToTaskFn,
@@ -1039,15 +1057,15 @@ func TestHandler_SubscribeToTask(t *testing.T) {
 	taskID := a2a.TaskID("resub-task-456")
 
 	tests := []struct {
-		name       string
-		req        *a2agopb.SubscribeToTaskRequest
-		want       []*a2agopb.StreamResponse
-		wantParams *a2a.SubscribeToTaskRequest
-		wantErr    bool
+		name        string
+		req         *a2agopb.TaskSubscriptionRequest
+		want        []*a2agopb.StreamResponse
+		wantRequest *a2a.SubscribeToTaskRequest
+		wantErr     bool
 	}{
 		{
 			name: "success",
-			req:  &a2agopb.SubscribeToTaskRequest{Id: string(taskID)},
+			req:  &a2agopb.TaskSubscriptionRequest{Name: fmt.Sprintf("tasks/%s", taskID)},
 			want: []*a2agopb.StreamResponse{
 				{
 					Payload: &a2agopb.StreamResponse_Task{
@@ -1068,11 +1086,16 @@ func TestHandler_SubscribeToTask(t *testing.T) {
 					},
 				},
 			},
-			wantParams: &a2a.SubscribeToTaskRequest{ID: taskID},
+			wantRequest: &a2a.SubscribeToTaskRequest{ID: taskID},
+		},
+		{
+			name:    "invalid name",
+			req:     &a2agopb.TaskSubscriptionRequest{Name: "invalid/name"},
+			wantErr: true,
 		},
 		{
 			name:    "handler error",
-			req:     &a2agopb.SubscribeToTaskRequest{Id: "handler-error"},
+			req:     &a2agopb.TaskSubscriptionRequest{Name: "tasks/handler-error"},
 			wantErr: true,
 		},
 	}
@@ -1080,12 +1103,12 @@ func TestHandler_SubscribeToTask(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			mockHandler.capturedSubscribeToTaskRequest = nil
-			stream, err := client.SubscribeToTask(ctx, tt.req)
+			stream, err := client.TaskSubscription(ctx, tt.req)
 			if err != nil {
 				if tt.wantErr {
 					return
 				}
-				t.Fatalf("SubscribeToTask() got unexpected setup error: %v", err)
+				t.Fatalf("TaskSubscription() got unexpected setup error: %v", err)
 			}
 
 			var received []*a2agopb.StreamResponse
@@ -1108,15 +1131,15 @@ func TestHandler_SubscribeToTask(t *testing.T) {
 				if len(received) == 0 {
 					return
 				}
-				t.Fatalf("SubscribeToTask() expected error or empty stream, got %d events", len(received))
+				t.Fatalf("TaskSubscription() expected error or empty stream, got %d events", len(received))
 			}
 
 			if len(received) != len(tt.want) {
-				t.Fatalf("SubscribeToTask() received %d events, want %d", len(received), len(tt.want))
+				t.Fatalf("TaskSubscription() received %d events, want %d", len(received), len(tt.want))
 			}
 
-			if tt.wantParams != nil && !reflect.DeepEqual(mockHandler.capturedSubscribeToTaskRequest, tt.wantParams) {
-				t.Errorf("OnResubscribeToTask() params got = %v, want %v", mockHandler.capturedSubscribeToTaskRequest, tt.wantParams)
+			if tt.wantRequest != nil && !reflect.DeepEqual(mockHandler.capturedSubscribeToTaskRequest, tt.wantRequest) {
+				t.Errorf("OnResubscribeToTask() params got = %v, want %v", mockHandler.capturedSubscribeToTaskRequest, tt.wantRequest)
 			}
 
 			for i, wantResp := range tt.want {
@@ -1127,7 +1150,7 @@ func TestHandler_SubscribeToTask(t *testing.T) {
 					}
 				}
 				if !proto.Equal(received[i], wantResp) {
-					t.Errorf("SubscribeToTask() event %d got = %v, want %v", i, received[i], wantResp)
+					t.Errorf("TaskSubscription() event %d got = %v, want %v", i, received[i], wantResp)
 				}
 			}
 		})
@@ -1148,7 +1171,7 @@ func TestHandler_SubscribeToTask(t *testing.T) {
 			},
 		}
 		badClient := startTestServer(t, badSubMock)
-		stream, err := badClient.SubscribeToTask(ctx, &a2agopb.SubscribeToTaskRequest{Id: "any-task"})
+		stream, err := badClient.TaskSubscription(ctx, &a2agopb.TaskSubscriptionRequest{Name: "tasks/any-task"})
 		if err != nil {
 			return // error at setup is acceptable
 		}
@@ -1162,12 +1185,21 @@ func TestHandler_SubscribeToTask(t *testing.T) {
 	})
 
 	t.Run("request decode error", func(t *testing.T) {
-		client := startTestServer(t, &mockRequestHandler{}, withHandlerConverter(&mockConverter{
-			fromProtoSubscribeToTaskRequestFn: func(*a2agopb.SubscribeToTaskRequest) (*a2a.SubscribeToTaskRequest, error) {
-				return nil, errors.New("forced converter error")
+		client := startTestServer(t, &mockRequestHandler{
+			SubscribeToTaskFunc: func(_ context.Context, _ *a2a.SubscribeToTaskRequest) iter.Seq2[a2a.Event, error] {
+				return func(yield func(a2a.Event, error) bool) {
+					yield(&a2a.Task{
+						ID: "task-1", Status: a2a.TaskStatus{State: a2a.TaskStateWorking},
+						Artifacts: []*a2a.Artifact{}, History: []*a2a.Message{},
+					}, nil)
+				}
+			},
+		}, withHandlerConverter(&mockConverter{
+			extractTaskIDFn: func(string) (a2a.TaskID, error) {
+				return "", errors.New("forced converter error")
 			},
 		}))
-		stream, err := client.SubscribeToTask(ctx, &a2agopb.SubscribeToTaskRequest{Id: "task-1"})
+		stream, err := client.TaskSubscription(ctx, &a2agopb.TaskSubscriptionRequest{Name: "tasks/task-1"})
 		mustHandlerStreamError(t, err, func() (*a2agopb.StreamResponse, error) { return stream.Recv() })
 	})
 
@@ -1186,7 +1218,7 @@ func TestHandler_SubscribeToTask(t *testing.T) {
 				return nil, errors.New("forced converter error")
 			},
 		}))
-		stream, err := client.SubscribeToTask(ctx, &a2agopb.SubscribeToTaskRequest{Id: "task-1"})
+		stream, err := client.TaskSubscription(ctx, &a2agopb.TaskSubscriptionRequest{Name: "tasks/task-1"})
 		mustHandlerStreamError(t, err, func() (*a2agopb.StreamResponse, error) { return stream.Recv() })
 	})
 }
@@ -1204,34 +1236,40 @@ func TestHandler_CreateTaskPushNotificationConfig(t *testing.T) {
 
 	tests := []struct {
 		name        string
-		req         *a2agopb.TaskPushNotificationConfig
+		req         *a2agopb.CreateTaskPushNotificationConfigRequest
 		want        *a2agopb.TaskPushNotificationConfig
 		wantRequest *a2a.CreateTaskPushConfigRequest
 		wantErr     bool
 	}{
 		{
 			name: "success",
-			req: &a2agopb.TaskPushNotificationConfig{
-				TaskId: string(taskID),
-				Id:     "test-config",
-				Url:    "https://example.com",
+			req: &a2agopb.CreateTaskPushNotificationConfigRequest{
+				Parent: fmt.Sprintf("tasks/%s", taskID),
+				Config: &a2agopb.TaskPushNotificationConfig{
+					PushNotificationConfig: &a2agopb.PushNotificationConfig{Id: "test-config"},
+				},
 			},
 			want: &a2agopb.TaskPushNotificationConfig{
-				TaskId: string(taskID),
-				Id:     "test-config",
-				Url:    "https://example.com",
+				Name:                   fmt.Sprintf("tasks/%s/pushNotificationConfigs/test-config", taskID),
+				PushNotificationConfig: &a2agopb.PushNotificationConfig{Id: "test-config"},
 			},
 			wantRequest: &a2a.CreateTaskPushConfigRequest{
 				TaskID: taskID,
-				Config: a2a.PushConfig{ID: "test-config", URL: "https://example.com"},
+				Config: a2a.PushConfig{ID: "test-config"},
 			},
 		},
 		{
+			name:    "invalid request",
+			req:     &a2agopb.CreateTaskPushNotificationConfigRequest{Parent: "invalid/parent"},
+			wantErr: true,
+		},
+		{
 			name: "handler error",
-			req: &a2agopb.TaskPushNotificationConfig{
-				TaskId: "handler-error",
-				Id:     "test-config",
-				Url:    "https://example.com",
+			req: &a2agopb.CreateTaskPushNotificationConfigRequest{
+				Parent: "tasks/handler-error",
+				Config: &a2agopb.TaskPushNotificationConfig{
+					PushNotificationConfig: &a2agopb.PushNotificationConfig{Id: "test-config"},
+				},
 			},
 			wantErr: true,
 		},
@@ -1260,13 +1298,21 @@ func TestHandler_CreateTaskPushNotificationConfig(t *testing.T) {
 	}
 
 	t.Run("request decode error", func(t *testing.T) {
-		client := startTestServer(t, &mockRequestHandler{}, withHandlerConverter(&mockConverter{
-			fromProtoCreateTaskPushConfigRequestFn: func(*a2agopb.TaskPushNotificationConfig) (*a2a.CreateTaskPushConfigRequest, error) {
+		client := startTestServer(t, &mockRequestHandler{
+			pushConfigs: make(map[a2a.TaskID]map[string]*a2a.TaskPushConfig),
+			tasks: map[a2a.TaskID]*a2a.Task{
+				"task-1": {ID: "task-1", ContextID: "ctx-1"},
+			},
+		}, withHandlerConverter(&mockConverter{
+			fromProtoCreateTaskPushConfigRequestFn: func(*a2agopb.CreateTaskPushNotificationConfigRequest) (*a2a.CreateTaskPushConfigRequest, error) {
 				return nil, errors.New("forced converter error")
 			},
 		}))
-		_, err := client.CreateTaskPushNotificationConfig(ctx, &a2agopb.TaskPushNotificationConfig{
-			TaskId: "task-1", Id: "cfg-new", Url: "https://example.com/new",
+		_, err := client.CreateTaskPushNotificationConfig(ctx, &a2agopb.CreateTaskPushNotificationConfigRequest{
+			Parent: "tasks/task-1",
+			Config: &a2agopb.TaskPushNotificationConfig{
+				PushNotificationConfig: &a2agopb.PushNotificationConfig{Id: "cfg-new"},
+			},
 		})
 		if err == nil {
 			t.Fatal("expected error, got nil")
@@ -1275,18 +1321,20 @@ func TestHandler_CreateTaskPushNotificationConfig(t *testing.T) {
 
 	t.Run("response encode error", func(t *testing.T) {
 		client := startTestServer(t, &mockRequestHandler{
-			pushConfigs: map[a2a.TaskID]map[string]*a2a.TaskPushConfig{
-				"task-1": {
-					"cfg-1": {TaskID: "task-1", Config: a2a.PushConfig{ID: "cfg-1", URL: "https://example.com/hook"}},
-				},
+			pushConfigs: make(map[a2a.TaskID]map[string]*a2a.TaskPushConfig),
+			tasks: map[a2a.TaskID]*a2a.Task{
+				"task-1": {ID: "task-1", ContextID: "ctx-1"},
 			},
 		}, withHandlerConverter(&mockConverter{
 			toProtoTaskPushConfigFn: func(*a2a.TaskPushConfig) (*a2agopb.TaskPushNotificationConfig, error) {
 				return nil, errors.New("forced converter error")
 			},
 		}))
-		_, err := client.CreateTaskPushNotificationConfig(ctx, &a2agopb.TaskPushNotificationConfig{
-			TaskId: "task-1", Id: "cfg-new", Url: "https://example.com/new",
+		_, err := client.CreateTaskPushNotificationConfig(ctx, &a2agopb.CreateTaskPushNotificationConfigRequest{
+			Parent: "tasks/task-1",
+			Config: &a2agopb.TaskPushNotificationConfig{
+				PushNotificationConfig: &a2agopb.PushNotificationConfig{Id: "cfg-new"},
+			},
 		})
 		if err == nil {
 			t.Fatal("expected error, got nil")
@@ -1320,12 +1368,11 @@ func TestHandler_GetTaskPushNotificationConfig(t *testing.T) {
 		{
 			name: "success",
 			req: &a2agopb.GetTaskPushNotificationConfigRequest{
-				TaskId: string(taskID),
-				Id:     configID,
+				Name: fmt.Sprintf("tasks/%s/pushNotificationConfigs/%s", taskID, configID),
 			},
 			want: &a2agopb.TaskPushNotificationConfig{
-				TaskId: string(taskID),
-				Id:     configID,
+				Name:                   fmt.Sprintf("tasks/%s/pushNotificationConfigs/%s", taskID, configID),
+				PushNotificationConfig: &a2agopb.PushNotificationConfig{Id: configID},
 			},
 			wantParams: &a2a.GetTaskPushConfigRequest{
 				TaskID: taskID,
@@ -1333,8 +1380,13 @@ func TestHandler_GetTaskPushNotificationConfig(t *testing.T) {
 			},
 		},
 		{
+			name:    "invalid request",
+			req:     &a2agopb.GetTaskPushNotificationConfigRequest{Name: "tasks/test-task/invalid/test-config"},
+			wantErr: true,
+		},
+		{
 			name:    "handler error",
-			req:     &a2agopb.GetTaskPushNotificationConfigRequest{TaskId: "handler-error", Id: configID},
+			req:     &a2agopb.GetTaskPushNotificationConfigRequest{Name: "tasks/handler-error/pushNotificationConfigs/test-config"},
 			wantErr: true,
 		},
 	}
@@ -1362,13 +1414,20 @@ func TestHandler_GetTaskPushNotificationConfig(t *testing.T) {
 	}
 
 	t.Run("request decode error", func(t *testing.T) {
-		client := startTestServer(t, &mockRequestHandler{}, withHandlerConverter(&mockConverter{
+		client := startTestServer(t, &mockRequestHandler{
+			pushConfigs: map[a2a.TaskID]map[string]*a2a.TaskPushConfig{
+				"task-1": {"cfg-1": {TaskID: "task-1", Config: a2a.PushConfig{ID: "cfg-1", URL: "https://example.com/hook"}}},
+			},
+			tasks: map[a2a.TaskID]*a2a.Task{
+				"task-1": {ID: "task-1", ContextID: "ctx-1"},
+			},
+		}, withHandlerConverter(&mockConverter{
 			fromProtoGetTaskPushConfigRequestFn: func(*a2agopb.GetTaskPushNotificationConfigRequest) (*a2a.GetTaskPushConfigRequest, error) {
 				return nil, errors.New("forced converter error")
 			},
 		}))
 		_, err := client.GetTaskPushNotificationConfig(ctx, &a2agopb.GetTaskPushNotificationConfigRequest{
-			TaskId: "task-1", Id: "cfg-1",
+			Name: "tasks/task-1/pushNotificationConfigs/cfg-1",
 		})
 		if err == nil {
 			t.Fatal("expected error, got nil")
@@ -1378,9 +1437,10 @@ func TestHandler_GetTaskPushNotificationConfig(t *testing.T) {
 	t.Run("response encode error", func(t *testing.T) {
 		client := startTestServer(t, &mockRequestHandler{
 			pushConfigs: map[a2a.TaskID]map[string]*a2a.TaskPushConfig{
-				"task-1": {
-					"cfg-1": {TaskID: "task-1", Config: a2a.PushConfig{ID: "cfg-1", URL: "https://example.com/hook"}},
-				},
+				"task-1": {"cfg-1": {TaskID: "task-1", Config: a2a.PushConfig{ID: "cfg-1", URL: "https://example.com/hook"}}},
+			},
+			tasks: map[a2a.TaskID]*a2a.Task{
+				"task-1": {ID: "task-1", ContextID: "ctx-1"},
 			},
 		}, withHandlerConverter(&mockConverter{
 			toProtoTaskPushConfigFn: func(*a2a.TaskPushConfig) (*a2agopb.TaskPushNotificationConfig, error) {
@@ -1388,7 +1448,7 @@ func TestHandler_GetTaskPushNotificationConfig(t *testing.T) {
 			},
 		}))
 		_, err := client.GetTaskPushNotificationConfig(ctx, &a2agopb.GetTaskPushNotificationConfigRequest{
-			TaskId: "task-1", Id: "cfg-1",
+			Name: "tasks/task-1/pushNotificationConfigs/cfg-1",
 		})
 		if err == nil {
 			t.Fatal("expected error, got nil")
@@ -1396,7 +1456,7 @@ func TestHandler_GetTaskPushNotificationConfig(t *testing.T) {
 	})
 }
 
-func TestHandler_ListTaskPushNotificationConfigs(t *testing.T) {
+func TestHandler_ListTaskPushNotificationConfig(t *testing.T) {
 	ctx := t.Context()
 	taskID := a2a.TaskID("test-task")
 	configID := "test-config"
@@ -1415,25 +1475,36 @@ func TestHandler_ListTaskPushNotificationConfigs(t *testing.T) {
 
 	tests := []struct {
 		name       string
-		req        *a2agopb.ListTaskPushNotificationConfigsRequest
-		want       *a2agopb.ListTaskPushNotificationConfigsResponse
+		req        *a2agopb.ListTaskPushNotificationConfigRequest
+		want       *a2agopb.ListTaskPushNotificationConfigResponse
 		wantParams *a2a.ListTaskPushConfigRequest
 		wantErr    bool
 	}{
 		{
 			name: "success",
-			req:  &a2agopb.ListTaskPushNotificationConfigsRequest{TaskId: string(taskID)},
-			want: &a2agopb.ListTaskPushNotificationConfigsResponse{
+			req:  &a2agopb.ListTaskPushNotificationConfigRequest{Parent: fmt.Sprintf("tasks/%s", taskID)},
+			want: &a2agopb.ListTaskPushNotificationConfigResponse{
 				Configs: []*a2agopb.TaskPushNotificationConfig{
-					{TaskId: string(taskID), Id: fmt.Sprintf("%s-1", configID)},
-					{TaskId: string(taskID), Id: fmt.Sprintf("%s-2", configID)},
+					{
+						Name:                   fmt.Sprintf("tasks/%s/pushNotificationConfigs/%s-1", taskID, configID),
+						PushNotificationConfig: &a2agopb.PushNotificationConfig{Id: fmt.Sprintf("%s-1", configID)},
+					},
+					{
+						Name:                   fmt.Sprintf("tasks/%s/pushNotificationConfigs/%s-2", taskID, configID),
+						PushNotificationConfig: &a2agopb.PushNotificationConfig{Id: fmt.Sprintf("%s-2", configID)},
+					},
 				},
 			},
 			wantParams: &a2a.ListTaskPushConfigRequest{TaskID: taskID},
 		},
 		{
+			name:    "invalid parent",
+			req:     &a2agopb.ListTaskPushNotificationConfigRequest{Parent: "invalid/parent"},
+			wantErr: true,
+		},
+		{
 			name:    "handler error",
-			req:     &a2agopb.ListTaskPushNotificationConfigsRequest{TaskId: "handler-error"},
+			req:     &a2agopb.ListTaskPushNotificationConfigRequest{Parent: "tasks/handler-error"},
 			wantErr: true,
 		},
 	}
@@ -1441,20 +1512,20 @@ func TestHandler_ListTaskPushNotificationConfigs(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			mockHandler.capturedListTaskPushConfigRequest = nil
-			resp, err := client.ListTaskPushNotificationConfigs(ctx, tt.req)
+			resp, err := client.ListTaskPushNotificationConfig(ctx, tt.req)
 			if tt.wantErr {
 				if err == nil {
-					t.Fatal("ListTaskPushNotificationConfigs() expected error, got nil")
+					t.Fatal("ListTaskPushNotificationConfig() expected error, got nil")
 				}
 				return
 			}
 			if err != nil {
-				t.Fatalf("ListTaskPushNotificationConfigs() got unexpected error: %v", err)
+				t.Fatalf("ListTaskPushNotificationConfig() got unexpected error: %v", err)
 			}
-			sort.Slice(resp.Configs, func(i, j int) bool { return resp.Configs[i].Id < resp.Configs[j].Id })
-			sort.Slice(tt.want.Configs, func(i, j int) bool { return tt.want.Configs[i].Id < tt.want.Configs[j].Id })
+			sort.Slice(resp.Configs, func(i, j int) bool { return resp.Configs[i].Name < resp.Configs[j].Name })
+			sort.Slice(tt.want.Configs, func(i, j int) bool { return tt.want.Configs[i].Name < tt.want.Configs[j].Name })
 			if !proto.Equal(resp, tt.want) {
-				t.Fatalf("ListTaskPushNotificationConfigs() got = %v, want %v", resp, tt.want)
+				t.Fatalf("ListTaskPushNotificationConfig() got = %v, want %v", resp, tt.want)
 			}
 			if tt.wantParams != nil && !reflect.DeepEqual(mockHandler.capturedListTaskPushConfigRequest, tt.wantParams) {
 				t.Errorf("OnListTaskPushConfigs() request got = %v, want %v", mockHandler.capturedListTaskPushConfigRequest, tt.wantParams)
@@ -1463,13 +1534,20 @@ func TestHandler_ListTaskPushNotificationConfigs(t *testing.T) {
 	}
 
 	t.Run("request decode error", func(t *testing.T) {
-		client := startTestServer(t, &mockRequestHandler{}, withHandlerConverter(&mockConverter{
-			fromProtoListTaskPushConfigRequestFn: func(*a2agopb.ListTaskPushNotificationConfigsRequest) (*a2a.ListTaskPushConfigRequest, error) {
+		client := startTestServer(t, &mockRequestHandler{
+			pushConfigs: map[a2a.TaskID]map[string]*a2a.TaskPushConfig{
+				"task-1": {"cfg-1": {TaskID: "task-1", Config: a2a.PushConfig{ID: "cfg-1", URL: "https://example.com/hook"}}},
+			},
+			tasks: map[a2a.TaskID]*a2a.Task{
+				"task-1": {ID: "task-1", ContextID: "ctx-1"},
+			},
+		}, withHandlerConverter(&mockConverter{
+			fromProtoListTaskPushConfigRequestFn: func(*a2agopb.ListTaskPushNotificationConfigRequest) (*a2a.ListTaskPushConfigRequest, error) {
 				return nil, errors.New("forced converter error")
 			},
 		}))
-		_, err := client.ListTaskPushNotificationConfigs(ctx, &a2agopb.ListTaskPushNotificationConfigsRequest{
-			TaskId: "task-1",
+		_, err := client.ListTaskPushNotificationConfig(ctx, &a2agopb.ListTaskPushNotificationConfigRequest{
+			Parent: "tasks/task-1",
 		})
 		if err == nil {
 			t.Fatal("expected error, got nil")
@@ -1479,17 +1557,18 @@ func TestHandler_ListTaskPushNotificationConfigs(t *testing.T) {
 	t.Run("response encode error", func(t *testing.T) {
 		client := startTestServer(t, &mockRequestHandler{
 			pushConfigs: map[a2a.TaskID]map[string]*a2a.TaskPushConfig{
-				"task-1": {
-					"cfg-1": {TaskID: "task-1", Config: a2a.PushConfig{ID: "cfg-1", URL: "https://example.com/hook"}},
-				},
+				"task-1": {"cfg-1": {TaskID: "task-1", Config: a2a.PushConfig{ID: "cfg-1", URL: "https://example.com/hook"}}},
+			},
+			tasks: map[a2a.TaskID]*a2a.Task{
+				"task-1": {ID: "task-1", ContextID: "ctx-1"},
 			},
 		}, withHandlerConverter(&mockConverter{
-			toProtoListTaskPushConfigResponseFn: func(*a2a.ListTaskPushConfigResponse) (*a2agopb.ListTaskPushNotificationConfigsResponse, error) {
+			toProtoListTaskPushConfigResponseFn: func(*a2a.ListTaskPushConfigResponse) (*a2agopb.ListTaskPushNotificationConfigResponse, error) {
 				return nil, errors.New("forced converter error")
 			},
 		}))
-		_, err := client.ListTaskPushNotificationConfigs(ctx, &a2agopb.ListTaskPushNotificationConfigsRequest{
-			TaskId: "task-1",
+		_, err := client.ListTaskPushNotificationConfig(ctx, &a2agopb.ListTaskPushNotificationConfigRequest{
+			Parent: "tasks/task-1",
 		})
 		if err == nil {
 			t.Fatal("expected error, got nil")
@@ -1523,8 +1602,7 @@ func TestHandler_DeleteTaskPushNotificationConfig(t *testing.T) {
 		{
 			name: "success",
 			req: &a2agopb.DeleteTaskPushNotificationConfigRequest{
-				TaskId: string(taskID),
-				Id:     configID,
+				Name: fmt.Sprintf("tasks/%s/pushNotificationConfigs/%s", taskID, configID),
 			},
 			want: &emptypb.Empty{},
 			wantParams: &a2a.DeleteTaskPushConfigRequest{
@@ -1533,10 +1611,16 @@ func TestHandler_DeleteTaskPushNotificationConfig(t *testing.T) {
 			},
 		},
 		{
+			name: "invalid request",
+			req: &a2agopb.DeleteTaskPushNotificationConfigRequest{
+				Name: fmt.Sprintf("tasks/%s/invalid/%s", taskID, configID),
+			},
+			wantErr: true,
+		},
+		{
 			name: "handler error",
 			req: &a2agopb.DeleteTaskPushNotificationConfigRequest{
-				TaskId: "handler-error",
-				Id:     configID,
+				Name: fmt.Sprintf("tasks/handler-error/pushNotificationConfigs/%s", configID),
 			},
 			wantErr: true,
 		},
@@ -1565,13 +1649,20 @@ func TestHandler_DeleteTaskPushNotificationConfig(t *testing.T) {
 	}
 
 	t.Run("request decode error", func(t *testing.T) {
-		client := startTestServer(t, &mockRequestHandler{}, withHandlerConverter(&mockConverter{
+		client := startTestServer(t, &mockRequestHandler{
+			pushConfigs: map[a2a.TaskID]map[string]*a2a.TaskPushConfig{
+				"task-1": {"cfg-1": {TaskID: "task-1", Config: a2a.PushConfig{ID: "cfg-1"}}},
+			},
+			tasks: map[a2a.TaskID]*a2a.Task{
+				"task-1": {ID: "task-1", ContextID: "ctx-1"},
+			},
+		}, withHandlerConverter(&mockConverter{
 			fromProtoDeleteTaskPushConfigRequestFn: func(*a2agopb.DeleteTaskPushNotificationConfigRequest) (*a2a.DeleteTaskPushConfigRequest, error) {
 				return nil, errors.New("forced converter error")
 			},
 		}))
 		_, err := client.DeleteTaskPushNotificationConfig(ctx, &a2agopb.DeleteTaskPushNotificationConfigRequest{
-			TaskId: "task-1", Id: "cfg-1",
+			Name: "tasks/task-1/pushNotificationConfigs/cfg-1",
 		})
 		if err == nil {
 			t.Fatal("expected error, got nil")
@@ -1579,10 +1670,13 @@ func TestHandler_DeleteTaskPushNotificationConfig(t *testing.T) {
 	})
 }
 
-func TestHandler_GetExtendedAgentCard(t *testing.T) {
+func TestHandler_GetAgentCard(t *testing.T) {
 	ctx := t.Context()
 
-	a2aCard := &a2a.AgentCard{Name: "Test Agent", SupportedInterfaces: []*a2a.AgentInterface{{ProtocolVersion: a2a.Version}}}
+	a2aCard := &a2a.AgentCard{
+		Name:                "Test Agent",
+		SupportedInterfaces: []*a2a.AgentInterface{{ProtocolVersion: "0.3"}},
+	}
 	pCard, err := pbconv.ToProtoAgentCard(a2aCard)
 	if err != nil {
 		t.Fatalf("failed to convert agent card for test setup: %v", err)
@@ -1634,33 +1728,21 @@ func TestHandler_GetExtendedAgentCard(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			mockHandler.getExtendedAgentCardFunc = tt.cardFn
-			resp, err := client.GetExtendedAgentCard(ctx, &a2agopb.GetExtendedAgentCardRequest{})
+			resp, err := client.GetAgentCard(ctx, &a2agopb.GetAgentCardRequest{})
 			if tt.wantErr {
 				if err == nil {
-					t.Fatal("GetExtendedAgentCard() expected error, got nil")
+					t.Fatal("GetAgentCard() expected error, got nil")
 				}
 				return
 			}
 			if err != nil {
-				t.Fatalf("GetExtendedAgentCard() got unexpected error: %v", err)
+				t.Fatalf("GetAgentCard() got unexpected error: %v", err)
 			}
 			if !proto.Equal(resp, tt.want) {
-				t.Fatalf("GetExtendedAgentCard() got = %v, want %v", resp, tt.want)
+				t.Fatalf("GetAgentCard() got = %v, want %v", resp, tt.want)
 			}
 		})
 	}
-
-	t.Run("request decode error", func(t *testing.T) {
-		client := startTestServer(t, &mockRequestHandler{}, withHandlerConverter(&mockConverter{
-			fromProtoGetExtendedAgentCardRequestFn: func(*a2agopb.GetExtendedAgentCardRequest) (*a2a.GetExtendedAgentCardRequest, error) {
-				return nil, errors.New("forced converter error")
-			},
-		}))
-		_, err := client.GetExtendedAgentCard(ctx, &a2agopb.GetExtendedAgentCardRequest{})
-		if err == nil {
-			t.Fatal("expected error, got nil")
-		}
-	})
 
 	t.Run("response encode error", func(t *testing.T) {
 		client := startTestServer(t, &mockRequestHandler{
@@ -1672,7 +1754,7 @@ func TestHandler_GetExtendedAgentCard(t *testing.T) {
 				return nil, errors.New("forced converter error")
 			},
 		}))
-		_, err := client.GetExtendedAgentCard(ctx, &a2agopb.GetExtendedAgentCardRequest{})
+		_, err := client.GetAgentCard(ctx, &a2agopb.GetAgentCardRequest{})
 		if err == nil {
 			t.Fatal("expected error, got nil")
 		}
@@ -1685,38 +1767,35 @@ type mockConverter struct {
 	// Inbound
 	fromProtoSendMessageRequestFn          func(*a2agopb.SendMessageRequest) (*a2a.SendMessageRequest, error)
 	fromProtoGetTaskRequestFn              func(*a2agopb.GetTaskRequest) (*a2a.GetTaskRequest, error)
-	fromProtoCancelTaskRequestFn           func(*a2agopb.CancelTaskRequest) (*a2a.CancelTaskRequest, error)
-	fromProtoSubscribeToTaskRequestFn      func(*a2agopb.SubscribeToTaskRequest) (*a2a.SubscribeToTaskRequest, error)
+	extractTaskIDFn                        func(name string) (a2a.TaskID, error)
 	fromProtoListTasksRequestFn            func(*a2agopb.ListTasksRequest) (*a2a.ListTasksRequest, error)
-	fromProtoCreateTaskPushConfigRequestFn func(*a2agopb.TaskPushNotificationConfig) (*a2a.CreateTaskPushConfigRequest, error)
+	fromProtoCreateTaskPushConfigRequestFn func(*a2agopb.CreateTaskPushNotificationConfigRequest) (*a2a.CreateTaskPushConfigRequest, error)
 	fromProtoGetTaskPushConfigRequestFn    func(*a2agopb.GetTaskPushNotificationConfigRequest) (*a2a.GetTaskPushConfigRequest, error)
-	fromProtoListTaskPushConfigRequestFn   func(*a2agopb.ListTaskPushNotificationConfigsRequest) (*a2a.ListTaskPushConfigRequest, error)
+	fromProtoListTaskPushConfigRequestFn   func(*a2agopb.ListTaskPushNotificationConfigRequest) (*a2a.ListTaskPushConfigRequest, error)
 	fromProtoDeleteTaskPushConfigRequestFn func(*a2agopb.DeleteTaskPushNotificationConfigRequest) (*a2a.DeleteTaskPushConfigRequest, error)
-	fromProtoGetExtendedAgentCardRequestFn func(*a2agopb.GetExtendedAgentCardRequest) (*a2a.GetExtendedAgentCardRequest, error)
 	fromProtoSendMessageResponseFn         func(*a2agopb.SendMessageResponse) (a2a.SendMessageResult, error)
 	fromProtoStreamResponseFn              func(*a2agopb.StreamResponse) (a2a.Event, error)
 	fromProtoTaskFn                        func(*a2agopb.Task) (*a2a.Task, error)
 	fromProtoListTasksResponseFn           func(*a2agopb.ListTasksResponse) (*a2a.ListTasksResponse, error)
 	fromProtoTaskPushConfigFn              func(*a2agopb.TaskPushNotificationConfig) (*a2a.TaskPushConfig, error)
-	fromProtoListTaskPushConfigResponseFn  func(*a2agopb.ListTaskPushNotificationConfigsResponse) (*a2a.ListTaskPushConfigResponse, error)
+	fromProtoListTaskPushConfigResponseFn  func(*a2agopb.ListTaskPushNotificationConfigResponse) (*a2a.ListTaskPushConfigResponse, error)
 	fromProtoAgentCardFn                   func(*a2agopb.AgentCard) (*a2a.AgentCard, error)
 	// Outbound
 	toProtoSendMessageRequestFn          func(*a2a.SendMessageRequest) (*a2agopb.SendMessageRequest, error)
 	toProtoGetTaskRequestFn              func(*a2a.GetTaskRequest) (*a2agopb.GetTaskRequest, error)
 	toProtoCancelTaskRequestFn           func(*a2a.CancelTaskRequest) (*a2agopb.CancelTaskRequest, error)
-	toProtoSubscribeToTaskRequestFn      func(*a2a.SubscribeToTaskRequest) (*a2agopb.SubscribeToTaskRequest, error)
+	toProtoTaskSubscriptionRequestFn     func(*a2a.SubscribeToTaskRequest) (*a2agopb.TaskSubscriptionRequest, error)
 	toProtoListTasksRequestFn            func(*a2a.ListTasksRequest) (*a2agopb.ListTasksRequest, error)
-	toProtoCreateTaskPushConfigRequestFn func(*a2a.CreateTaskPushConfigRequest) (*a2agopb.TaskPushNotificationConfig, error)
+	toProtoCreateTaskPushConfigRequestFn func(*a2a.CreateTaskPushConfigRequest) (*a2agopb.CreateTaskPushNotificationConfigRequest, error)
 	toProtoGetTaskPushConfigRequestFn    func(*a2a.GetTaskPushConfigRequest) (*a2agopb.GetTaskPushNotificationConfigRequest, error)
-	toProtoListTaskPushConfigRequestFn   func(*a2a.ListTaskPushConfigRequest) (*a2agopb.ListTaskPushNotificationConfigsRequest, error)
+	toProtoListTaskPushConfigRequestFn   func(*a2a.ListTaskPushConfigRequest) (*a2agopb.ListTaskPushNotificationConfigRequest, error)
 	toProtoDeleteTaskPushConfigRequestFn func(*a2a.DeleteTaskPushConfigRequest) (*a2agopb.DeleteTaskPushNotificationConfigRequest, error)
-	toProtoGetExtendedAgentCardRequestFn func(*a2a.GetExtendedAgentCardRequest) (*a2agopb.GetExtendedAgentCardRequest, error)
 	toProtoSendMessageResponseFn         func(a2a.SendMessageResult) (*a2agopb.SendMessageResponse, error)
 	toProtoStreamResponseFn              func(a2a.Event) (*a2agopb.StreamResponse, error)
 	toProtoTaskFn                        func(*a2a.Task) (*a2agopb.Task, error)
 	toProtoListTasksResponseFn           func(*a2a.ListTasksResponse) (*a2agopb.ListTasksResponse, error)
 	toProtoTaskPushConfigFn              func(*a2a.TaskPushConfig) (*a2agopb.TaskPushNotificationConfig, error)
-	toProtoListTaskPushConfigResponseFn  func(*a2a.ListTaskPushConfigResponse) (*a2agopb.ListTaskPushNotificationConfigsResponse, error)
+	toProtoListTaskPushConfigResponseFn  func(*a2a.ListTaskPushConfigResponse) (*a2agopb.ListTaskPushNotificationConfigResponse, error)
 	toProtoAgentCardFn                   func(*a2a.AgentCard) (*a2agopb.AgentCard, error)
 }
 
@@ -1736,18 +1815,11 @@ func (m *mockConverter) FromProtoGetTaskRequest(req *a2agopb.GetTaskRequest) (*a
 	return pbconv.FromProtoGetTaskRequest(req)
 }
 
-func (m *mockConverter) FromProtoCancelTaskRequest(req *a2agopb.CancelTaskRequest) (*a2a.CancelTaskRequest, error) {
-	if m.fromProtoCancelTaskRequestFn != nil {
-		return m.fromProtoCancelTaskRequestFn(req)
+func (m *mockConverter) ExtractTaskID(name string) (a2a.TaskID, error) {
+	if m.extractTaskIDFn != nil {
+		return m.extractTaskIDFn(name)
 	}
-	return pbconv.FromProtoCancelTaskRequest(req)
-}
-
-func (m *mockConverter) FromProtoSubscribeToTaskRequest(req *a2agopb.SubscribeToTaskRequest) (*a2a.SubscribeToTaskRequest, error) {
-	if m.fromProtoSubscribeToTaskRequestFn != nil {
-		return m.fromProtoSubscribeToTaskRequestFn(req)
-	}
-	return pbconv.FromProtoSubscribeToTaskRequest(req)
+	return pbconv.ExtractTaskID(name)
 }
 
 func (m *mockConverter) FromProtoListTasksRequest(req *a2agopb.ListTasksRequest) (*a2a.ListTasksRequest, error) {
@@ -1757,7 +1829,7 @@ func (m *mockConverter) FromProtoListTasksRequest(req *a2agopb.ListTasksRequest)
 	return pbconv.FromProtoListTasksRequest(req)
 }
 
-func (m *mockConverter) FromProtoCreateTaskPushConfigRequest(req *a2agopb.TaskPushNotificationConfig) (*a2a.CreateTaskPushConfigRequest, error) {
+func (m *mockConverter) FromProtoCreateTaskPushConfigRequest(req *a2agopb.CreateTaskPushNotificationConfigRequest) (*a2a.CreateTaskPushConfigRequest, error) {
 	if m.fromProtoCreateTaskPushConfigRequestFn != nil {
 		return m.fromProtoCreateTaskPushConfigRequestFn(req)
 	}
@@ -1771,7 +1843,7 @@ func (m *mockConverter) FromProtoGetTaskPushConfigRequest(req *a2agopb.GetTaskPu
 	return pbconv.FromProtoGetTaskPushConfigRequest(req)
 }
 
-func (m *mockConverter) FromProtoListTaskPushConfigRequest(req *a2agopb.ListTaskPushNotificationConfigsRequest) (*a2a.ListTaskPushConfigRequest, error) {
+func (m *mockConverter) FromProtoListTaskPushConfigRequest(req *a2agopb.ListTaskPushNotificationConfigRequest) (*a2a.ListTaskPushConfigRequest, error) {
 	if m.fromProtoListTaskPushConfigRequestFn != nil {
 		return m.fromProtoListTaskPushConfigRequestFn(req)
 	}
@@ -1783,13 +1855,6 @@ func (m *mockConverter) FromProtoDeleteTaskPushConfigRequest(req *a2agopb.Delete
 		return m.fromProtoDeleteTaskPushConfigRequestFn(req)
 	}
 	return pbconv.FromProtoDeleteTaskPushConfigRequest(req)
-}
-
-func (m *mockConverter) FromProtoGetExtendedAgentCardRequest(req *a2agopb.GetExtendedAgentCardRequest) (*a2a.GetExtendedAgentCardRequest, error) {
-	if m.fromProtoGetExtendedAgentCardRequestFn != nil {
-		return m.fromProtoGetExtendedAgentCardRequestFn(req)
-	}
-	return pbconv.FromProtoGetExtendedAgentCardRequest(req)
 }
 
 func (m *mockConverter) FromProtoSendMessageResponse(resp *a2agopb.SendMessageResponse) (a2a.SendMessageResult, error) {
@@ -1827,7 +1892,7 @@ func (m *mockConverter) FromProtoTaskPushConfig(resp *a2agopb.TaskPushNotificati
 	return pbconv.FromProtoTaskPushConfig(resp)
 }
 
-func (m *mockConverter) FromProtoListTaskPushConfigResponse(resp *a2agopb.ListTaskPushNotificationConfigsResponse) (*a2a.ListTaskPushConfigResponse, error) {
+func (m *mockConverter) FromProtoListTaskPushConfigResponse(resp *a2agopb.ListTaskPushNotificationConfigResponse) (*a2a.ListTaskPushConfigResponse, error) {
 	if m.fromProtoListTaskPushConfigResponseFn != nil {
 		return m.fromProtoListTaskPushConfigResponseFn(resp)
 	}
@@ -1862,11 +1927,11 @@ func (m *mockConverter) ToProtoCancelTaskRequest(req *a2a.CancelTaskRequest) (*a
 	return pbconv.ToProtoCancelTaskRequest(req)
 }
 
-func (m *mockConverter) ToProtoSubscribeToTaskRequest(req *a2a.SubscribeToTaskRequest) (*a2agopb.SubscribeToTaskRequest, error) {
-	if m.toProtoSubscribeToTaskRequestFn != nil {
-		return m.toProtoSubscribeToTaskRequestFn(req)
+func (m *mockConverter) ToProtoTaskSubscriptionRequest(req *a2a.SubscribeToTaskRequest) (*a2agopb.TaskSubscriptionRequest, error) {
+	if m.toProtoTaskSubscriptionRequestFn != nil {
+		return m.toProtoTaskSubscriptionRequestFn(req)
 	}
-	return pbconv.ToProtoSubscribeToTaskRequest(req)
+	return pbconv.ToProtoTaskSubscriptionRequest(req)
 }
 
 func (m *mockConverter) ToProtoListTasksRequest(req *a2a.ListTasksRequest) (*a2agopb.ListTasksRequest, error) {
@@ -1876,7 +1941,7 @@ func (m *mockConverter) ToProtoListTasksRequest(req *a2a.ListTasksRequest) (*a2a
 	return pbconv.ToProtoListTasksRequest(req)
 }
 
-func (m *mockConverter) ToProtoCreateTaskPushConfigRequest(req *a2a.CreateTaskPushConfigRequest) (*a2agopb.TaskPushNotificationConfig, error) {
+func (m *mockConverter) ToProtoCreateTaskPushConfigRequest(req *a2a.CreateTaskPushConfigRequest) (*a2agopb.CreateTaskPushNotificationConfigRequest, error) {
 	if m.toProtoCreateTaskPushConfigRequestFn != nil {
 		return m.toProtoCreateTaskPushConfigRequestFn(req)
 	}
@@ -1890,7 +1955,7 @@ func (m *mockConverter) ToProtoGetTaskPushConfigRequest(req *a2a.GetTaskPushConf
 	return pbconv.ToProtoGetTaskPushConfigRequest(req)
 }
 
-func (m *mockConverter) ToProtoListTaskPushConfigRequest(req *a2a.ListTaskPushConfigRequest) (*a2agopb.ListTaskPushNotificationConfigsRequest, error) {
+func (m *mockConverter) ToProtoListTaskPushConfigRequest(req *a2a.ListTaskPushConfigRequest) (*a2agopb.ListTaskPushNotificationConfigRequest, error) {
 	if m.toProtoListTaskPushConfigRequestFn != nil {
 		return m.toProtoListTaskPushConfigRequestFn(req)
 	}
@@ -1902,13 +1967,6 @@ func (m *mockConverter) ToProtoDeleteTaskPushConfigRequest(req *a2a.DeleteTaskPu
 		return m.toProtoDeleteTaskPushConfigRequestFn(req)
 	}
 	return pbconv.ToProtoDeleteTaskPushConfigRequest(req)
-}
-
-func (m *mockConverter) ToProtoGetExtendedAgentCardRequest(req *a2a.GetExtendedAgentCardRequest) (*a2agopb.GetExtendedAgentCardRequest, error) {
-	if m.toProtoGetExtendedAgentCardRequestFn != nil {
-		return m.toProtoGetExtendedAgentCardRequestFn(req)
-	}
-	return pbconv.ToProtoGetExtendedAgentCardRequest(req)
 }
 
 func (m *mockConverter) ToProtoSendMessageResponse(result a2a.SendMessageResult) (*a2agopb.SendMessageResponse, error) {
@@ -1946,7 +2004,7 @@ func (m *mockConverter) ToProtoTaskPushConfig(cfg *a2a.TaskPushConfig) (*a2agopb
 	return pbconv.ToProtoTaskPushConfig(cfg)
 }
 
-func (m *mockConverter) ToProtoListTaskPushConfigResponse(resp *a2a.ListTaskPushConfigResponse) (*a2agopb.ListTaskPushNotificationConfigsResponse, error) {
+func (m *mockConverter) ToProtoListTaskPushConfigResponse(resp *a2a.ListTaskPushConfigResponse) (*a2agopb.ListTaskPushNotificationConfigResponse, error) {
 	if m.toProtoListTaskPushConfigResponseFn != nil {
 		return m.toProtoListTaskPushConfigResponseFn(resp)
 	}
