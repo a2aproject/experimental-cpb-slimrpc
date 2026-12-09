@@ -1,16 +1,25 @@
 # Copyright AGNTCY Contributors (https://github.com/agntcy)
 # SPDX-License-Identifier: Apache-2.0
 
-name: Release NuGet
+name: dotnet-release
 
-# Publish the Agntcy.SlimA2A package when a version tag is pushed (e.g. v0.1.0, v1.2.3-preview.1).
+# Publish the Agntcy.SlimA2A package when a dotnet version tag is pushed
+# (e.g. dotnet/v0.7.0, dotnet/v1.0.0-preview.1).
 on:
   push:
     tags:
-      - "v*"
+      - 'dotnet/v*'
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: libs/dotnet
 
 jobs:
   publish:
@@ -25,11 +34,11 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
-      # Tag v1.2.3 -> package version 1.2.3 (generated code is committed, so no buf/cargo needed).
+      # Tag dotnet/v1.2.3 -> package version 1.2.3
       - name: Derive version from tag
         id: version
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${GITHUB_REF_NAME#dotnet/v}"
           if [ -z "$VERSION" ]; then
             echo "::error::Could not derive a version from tag '$GITHUB_REF_NAME'"; exit 1
           fi
@@ -39,7 +48,6 @@ jobs:
       - name: Restore
         run: dotnet restore SlimA2A.sln
 
-      # Guard: never publish a package that fails the build/tests.
       - name: Test
         run: dotnet test --solution SlimA2A.sln -c Release
 

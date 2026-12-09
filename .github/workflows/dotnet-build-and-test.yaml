@@ -1,14 +1,28 @@
-name: CI
+# Copyright AGNTCY Contributors (https://github.com/agntcy)
+# SPDX-License-Identifier: Apache-2.0
+
+name: dotnet-build-and-test
 
 on:
   push:
-    branches: [main, master]
+    branches: [main]
+    paths:
+      - 'libs/dotnet/**'
   pull_request:
-    branches: [main, master]
+    paths:
+      - 'libs/dotnet/**'
   merge_group:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: libs/dotnet
 
 jobs:
   build:
@@ -31,7 +45,7 @@ jobs:
 
       - name: buf generate
         run: buf generate
-        working-directory: src/SlimA2A.Protos
+        working-directory: libs/dotnet/src/SlimA2A.Protos
 
       - name: Verify generated code is up to date
         run: |
@@ -49,7 +63,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # The released node csit's A2A SLIMRPC interop matrix pins; the digest is the multi-arch index.
       SLIM_IMAGE: ghcr.io/agntcy/slim:3.4.3@sha256:44a38b6eda5a5dcf4fc48a0abe2849c75add5ab860995ccc97257dcc9bd82f2a
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -61,7 +74,7 @@ jobs:
       - name: Start SLIM node
         run: |
           docker run -d --name slim-node -p 127.0.0.1:46357:46357 \
-            -v "$GITHUB_WORKSPACE/tests/SlimA2A.IntegrationTests/slim-node-config.yaml:/config.yaml:ro" \
+            -v "$GITHUB_WORKSPACE/libs/dotnet/tests/SlimA2A.IntegrationTests/slim-node-config.yaml:/config.yaml:ro" \
             "$SLIM_IMAGE" /slim --config /config.yaml
           for _ in $(seq 1 30); do
             docker logs slim-node 2>&1 | grep -q "dataplane server started" && exit 0
@@ -73,7 +86,6 @@ jobs:
 
       - name: Integration tests
         env:
-          # Fail instead of skipping if the node is unreachable.
           SLIM_A2A_INTEGRATION: required
         run: dotnet test --project tests/SlimA2A.IntegrationTests/SlimA2A.IntegrationTests.csproj -c Release
 
