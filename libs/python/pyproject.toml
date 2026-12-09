@@ -28,7 +28,7 @@ classifiers = [
 [project.urls]
 Repository = "https://github.com/a2aproject/experimental-cpb-slimrpc"
 Issues = "https://github.com/a2aproject/experimental-cpb-slimrpc/issues"
-Changelog = "https://github.com/a2aproject/experimental-cpb-slimrpc/blob/main/sdks/python/CHANGELOG.md"
+Changelog = "https://github.com/a2aproject/experimental-cpb-slimrpc/blob/main/libs/python/CHANGELOG.md"
 
 [dependency-groups]
 linting = ["ruff>=0.12", "mypy>=1.17.0", "types-protobuf>=6.30.2.20250822"]

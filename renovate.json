@@ -38,7 +38,7 @@
     "before 8am on Friday"
   ],
   "prCreation": "not-pending",
-  "enabledManagers": ["custom.regex", "github-actions", "pep621"],
+  "enabledManagers": ["custom.regex", "github-actions", "gomod", "npm", "nuget", "pep621"],
   "labels": ["dependencies"],
   "osvVulnerabilityAlerts": true,
   "lockFileMaintenance": {
@@ -54,6 +54,16 @@
       "description": [
         "Add python label to PRs which bumps python dependencies.",
         "Group Python dependency updates in single PR."
+      ]
+    },
+    {
+      "groupName": "Go",
+      "groupSlug": "go",
+      "matchCategories": ["golang"],
+      "addLabels": ["go"],
+      "description": [
+        "Add go label to PRs which bumps Go dependencies.",
+        "Group Go dependency updates in single PR."
       ]
     },
     {
