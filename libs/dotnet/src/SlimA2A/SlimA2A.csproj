@@ -21,8 +21,8 @@
     <Description>SLIMRPC transport for the A2A (Agent2Agent) .NET SDK — interoperable with slim-a2a-go and slim-a2a-python (lf.a2a.v1).</Description>
     <PackageTags>a2a;slim;slimrpc;agntcy;grpc;agent2agent</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/agntcy/slim-a2a-dotnet</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/agntcy/slim-a2a-dotnet.git</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/a2aproject/experimental-cpb-slimrpc</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/a2aproject/experimental-cpb-slimrpc.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <IncludeSymbols>true</IncludeSymbols>
