@@ -5,11 +5,12 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/agntcy/slim-a2a-node.git"
+    "url": "git+https://github.com/a2aproject/experimental-cpb-slimrpc.git",
+    "directory": "libs/node"
   },
-  "homepage": "https://github.com/agntcy/slim-a2a-node#readme",
+  "homepage": "https://github.com/a2aproject/experimental-cpb-slimrpc/tree/main/libs/node#readme",
   "bugs": {
-    "url": "https://github.com/agntcy/slim-a2a-node/issues"
+    "url": "https://github.com/a2aproject/experimental-cpb-slimrpc/issues"
   },
   "type": "module",
   "engines": {

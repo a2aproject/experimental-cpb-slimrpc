@@ -1,28 +1,28 @@
 # Copyright AGNTCY Contributors (https://github.com/agntcy)
 # SPDX-License-Identifier: Apache-2.0
 #
-# Publishes @agntcy/slim-a2a to npm on a version tag (e.g. `v0.1.0`,
-# `v0.1.0-alpha.1`). The package version is taken from the tag, and the npm
-# dist-tag is derived from it: a prerelease id (`alpha`/`beta`/`rc`/…) becomes
-# that dist-tag, a plain version publishes as `latest`.
-#
-# Publishing uses npm Trusted Publishing (OIDC) — no NPM_TOKEN secret. One-time
-# setup on npmjs.com: package Settings -> Trusted publishing -> set Repository to
-# this repo and Workflow filename to `release.yaml`.
+# Publishes @agntcy/slim-a2a to npm on a node/v* tag (e.g. `node/v0.4.4`).
+# Publishing uses npm Trusted Publishing (OIDC) — no NPM_TOKEN secret.
+# One-time setup on npmjs.com: package Settings -> Trusted publishing ->
+# set Repository to this repo and Workflow filename to `node-release.yaml`.
 
-name: Release
+name: node-release
 
 on:
   push:
     tags:
-      - 'v*'
+      - 'node/v*'
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: node-release-${{ github.ref }}
   cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: libs/node
 
 jobs:
   verify:
@@ -34,6 +34,7 @@ jobs:
         with:
           node-version: '20'
           cache: npm
+          cache-dependency-path: libs/node/package-lock.json
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
@@ -45,12 +46,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # Mandatory for npm Trusted Publishing (OIDC).
       id-token: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      # Trusted publishing requires npm >= 11.5.1, which ships with Node 24.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24'
@@ -60,7 +59,7 @@ jobs:
 
       - name: Set version from tag
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${GITHUB_REF_NAME#node/v}"
           npm pkg set version="$VERSION"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
