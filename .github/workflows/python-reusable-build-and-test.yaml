@@ -1,0 +1,125 @@
+# Copyright AGNTCY Contributors (https://github.com/agntcy)
+# SPDX-License-Identifier: Apache-2.0
+
+---
+
+name: python-reusable-build-and-test
+on:
+  workflow_call:
+    inputs:
+      runner:
+        description: Github hosted runner or Self hosted runner
+        required: false
+        type: string
+        default: ubuntu-latest
+      working-directory:
+        description: Working directory (relative to repo root)
+        required: false
+        type: string
+        default: libs/python
+      prefix:
+        description: Taskfile task prefix
+        required: false
+        type: string
+        default: ""
+      package:
+        description: Package name
+        required: false
+        type: string
+        default: "dist"
+      continue-on-error:
+        description: Whether to skip the status update for this job
+        required: false
+        type: boolean
+        default: false
+      py-lint:
+        description: Whether to run "task lint"
+        required: false
+        type: boolean
+        default: true
+      py-vuln:
+        description: Whether to run "task vuln"
+        required: false
+        type: boolean
+        default: true
+      py-test:
+        description: Whether to run "task coverage"
+        required: false
+        type: boolean
+        default: true
+      py-package:
+        description: Whether to run "task package"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  pylint:
+    runs-on: ubuntu-latest
+    if: ${{ inputs.py-lint }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Setup UV
+        id: setup-uv
+        uses: ./.github/actions/setup-python
+        with:
+          uv-install: true
+      - name: lint
+        run: |
+          task ${{ inputs.prefix && format('{0}:', inputs.prefix) || '' }}lint
+
+  pytest:
+    runs-on: ubuntu-latest
+    if: ${{ inputs.py-test }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: Setup UV
+        id: setup-uv
+        uses: ./.github/actions/setup-python
+        with:
+          uv-install: true
+      - name: Run test
+        run: |
+          task ${{ inputs.prefix && format('{0}:', inputs.prefix) || '' }}test
+
+  pypackage:
+    runs-on: ubuntu-latest
+    if: ${{ inputs.py-package }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: Setup UV
+        id: setup-uv
+        uses: ./.github/actions/setup-python
+        with:
+          uv-install: true
+      - name: Build package
+        run: |
+          task ${{ inputs.prefix && format('{0}:', inputs.prefix) || '' }}packaging
+      - name: Show packages
+        run: |
+          ls -la ./dist
+      - name: Upload wheels
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ inputs.package }}
+          if-no-files-found: error
+          path: ${{ inputs.working-directory }}/dist
