@@ -14,7 +14,7 @@ import (
 	slim_bindings "github.com/agntcy/slim-bindings-go/v3"
 	slim_rpc "github.com/agntcy/slim-bindings-go/v3/slim_rpc"
 
-	ourpb "github.com/agntcy/slim-a2a-go/a2apb/v0"
+	ourpb "github.com/a2aproject/experimental-cpb-slimrpc/sdks/go/a2apb/v0"
 )
 
 // SLIMProtocol is the transport protocol identifier for SLIM RPC.
