@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
 ---
-name: release
+name: java-release
 
 on:
   push:
-    tags: ['v*']            # v0.1.0 -> io.agntcy.slim:slim-a2a-java:0.1.0
+    tags: ['java/v*']
   workflow_dispatch:
     inputs:
       version:
@@ -16,6 +16,10 @@ on:
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: libs/java
 
 jobs:
   release-maven-central:
@@ -39,7 +43,7 @@ jobs:
           REF_NAME: "${{ github.ref_name }}"
           INPUT_VERSION: "${{ inputs.version }}"
         run: |
-          if [ -n "$INPUT_VERSION" ]; then VERSION="$INPUT_VERSION"; else VERSION="${REF_NAME#v}"; fi
+          if [ -n "$INPUT_VERSION" ]; then VERSION="$INPUT_VERSION"; else VERSION="${REF_NAME#java/v}"; fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Configure Maven Central credentials
@@ -71,10 +75,6 @@ jobs:
           GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
-          # credentialScope=id: the 'central' server id is Maven's built-in id for
-          # Maven Central, so newer Maven scopes its credentials to
-          # repo.maven.apache.org and drops them when deploying to the
-          # ossrh-staging-api host, which fails the upload with HTTP 401.
           mvn deploy -Drevision="${{ steps.v.outputs.version }}" -DskipTests \
             -Dmaven.repository.credentialScope=id \
             -DaltDeploymentRepository=central::https://ossrh-staging-api.central.sonatype.com/service/local/staging/deploy/maven2/

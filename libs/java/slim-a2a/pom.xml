@@ -15,7 +15,7 @@
 
     <name>SLIM A2A Java Library</name>
     <description>A2A protocol adapter for SLIM transport in Java</description>
-    <url>https://github.com/agntcy/slim-a2a-java</url>
+    <url>https://github.com/a2aproject/experimental-cpb-slimrpc</url>
 
     <licenses>
         <license>
@@ -32,9 +32,9 @@
     </developers>
 
     <scm>
-        <url>https://github.com/agntcy/slim-a2a-java</url>
-        <connection>scm:git:git://github.com/agntcy/slim-a2a-java.git</connection>
-        <developerConnection>scm:git:ssh://git@github.com/agntcy/slim-a2a-java.git</developerConnection>
+        <url>https://github.com/a2aproject/experimental-cpb-slimrpc</url>
+        <connection>scm:git:git://github.com/a2aproject/experimental-cpb-slimrpc.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/a2aproject/experimental-cpb-slimrpc.git</developerConnection>
     </scm>
 
     <dependencies>
