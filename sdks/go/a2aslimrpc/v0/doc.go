@@ -13,10 +13,10 @@
 // using the same v0.3.x wire format.
 //
 // Both types rely on the generated stubs in
-// [github.com/agntcy/slim-a2a-go/a2apb/v0] and are structurally identical to
-// their v1 counterparts in [github.com/agntcy/slim-a2a-go/a2aslimrpc/v1] — only
+// [github.com/a2aproject/experimental-cpb-slimrpc/sdks/go/a2apb/v0] and are structurally identical to
+// their v1 counterparts in [github.com/a2aproject/experimental-cpb-slimrpc/sdks/go/a2aslimrpc/v1] — only
 // the proto schema and RPC service name differ on the wire.
 //
-// For agents speaking the A2A v1.0+ spec, use [github.com/agntcy/slim-a2a-go/a2aslimrpc/v1]
+// For agents speaking the A2A v1.0+ spec, use [github.com/a2aproject/experimental-cpb-slimrpc/sdks/go/a2aslimrpc/v1]
 // instead.
 package a2aslimrpc

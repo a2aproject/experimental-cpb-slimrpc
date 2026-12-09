@@ -24,7 +24,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	ourpb "github.com/agntcy/slim-a2a-go/a2apb/v0"
+	ourpb "github.com/a2aproject/experimental-cpb-slimrpc/sdks/go/a2apb/v0"
 )
 
 func TestMain(m *testing.M) {

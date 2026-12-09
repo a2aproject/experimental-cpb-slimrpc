@@ -6,7 +6,7 @@ package a2aslimrpc
 import (
 	"context"
 
-	"github.com/agntcy/slim-a2a-go/internal/caller"
+	"github.com/a2aproject/experimental-cpb-slimrpc/sdks/go/internal/caller"
 )
 
 // Caller is the verified SLIM identity of the peer that sent a request to a

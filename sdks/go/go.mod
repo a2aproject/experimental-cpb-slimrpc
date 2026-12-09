@@ -1,4 +1,4 @@
-module github.com/agntcy/slim-a2a-go
+module github.com/a2aproject/experimental-cpb-slimrpc/sdks/go
 
 go 1.26.0
 

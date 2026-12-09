@@ -12,8 +12,8 @@ import (
 	slim_rpc "github.com/agntcy/slim-bindings-go/v3/slim_rpc"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	ourpb "github.com/agntcy/slim-a2a-go/a2apb/v1"
-	"github.com/agntcy/slim-a2a-go/internal/caller"
+	ourpb "github.com/a2aproject/experimental-cpb-slimrpc/sdks/go/a2apb/v1"
+	"github.com/a2aproject/experimental-cpb-slimrpc/sdks/go/internal/caller"
 )
 
 // Handler implements ourpb.A2AServiceServer by delegating to an a2asrv.RequestHandler.

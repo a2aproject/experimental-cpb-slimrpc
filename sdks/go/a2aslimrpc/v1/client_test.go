@@ -21,7 +21,7 @@ import (
 	slim_rpc "github.com/agntcy/slim-bindings-go/v3/slim_rpc"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	ourpb "github.com/agntcy/slim-a2a-go/a2apb/v1"
+	ourpb "github.com/a2aproject/experimental-cpb-slimrpc/sdks/go/a2apb/v1"
 )
 
 // mockProtoServer implements ourpb.A2AServiceServer with configurable function fields.

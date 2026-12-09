@@ -24,9 +24,9 @@ import (
 
 	"github.com/a2aproject/a2a-go/v2/a2a"
 	a2aclient "github.com/a2aproject/a2a-go/v2/a2aclient"
-	a2aslimrpcv0 "github.com/agntcy/slim-a2a-go/a2aslimrpc/v0"
-	a2aslimrpcv1 "github.com/agntcy/slim-a2a-go/a2aslimrpc/v1"
-	"github.com/agntcy/slim-a2a-go/examples/echo_agent/internal/slimconfig"
+	a2aslimrpcv0 "github.com/a2aproject/experimental-cpb-slimrpc/sdks/go/a2aslimrpc/v0"
+	a2aslimrpcv1 "github.com/a2aproject/experimental-cpb-slimrpc/sdks/go/a2aslimrpc/v1"
+	"github.com/a2aproject/experimental-cpb-slimrpc/sdks/go/examples/echo_agent/internal/slimconfig"
 	slim_bindings "github.com/agntcy/slim-bindings-go/v3"
 )
 
