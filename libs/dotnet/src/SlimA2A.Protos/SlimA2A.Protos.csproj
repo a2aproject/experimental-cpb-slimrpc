@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>SlimA2A.Protos</RootNamespace>
+    <AssemblyName>SlimA2A.Protos</AssemblyName>
+    <NoWarn>$(NoWarn);CS8981</NoWarn>
+    <!-- Bundled into the Agntcy.SlimA2A package (see ..\SlimA2A\SlimA2A.csproj); not published standalone. -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Agntcy.Slim.SlimRpc" Version="3.5.0" />
+    <PackageReference Include="Google.Api.CommonProtos" Version="2.15.0" />
+    <PackageReference Include="Google.Protobuf" Version="3.28.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SlimA2A" />
+    <InternalsVisibleTo Include="SlimA2A.Tests" />
+  </ItemGroup>
+
+</Project>
