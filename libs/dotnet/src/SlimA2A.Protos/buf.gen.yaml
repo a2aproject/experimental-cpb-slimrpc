@@ -9,7 +9,7 @@ inputs:
     ref: 7df7685561b19c841c5a1349653df347db8d3314
     subdir: specification
 plugins:
-  - remote: buf.build/protocolbuffers/csharp
+  - remote: buf.build/protocolbuffers/csharp:v34.1
     out: Generated
   # Same pattern as slim-a2a-go / slim-a2a-python: executable on PATH (see README codegen).
   - local: protoc-gen-slimrpc-csharp
