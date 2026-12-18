@@ -1,7 +1,5 @@
 # slim-a2a-dotnet
 
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/agntcy/slim-a2a-dotnet/badge)](https://scorecard.dev/viewer/?uri=github.com/agntcy/slim-a2a-dotnet)
-
 .NET library that maps the [A2A](https://github.com/a2aproject/A2A) gRPC contract to [a2a-dotnet](https://github.com/a2aproject/a2a-dotnet) (`IA2AClient` / `IA2ARequestHandler`) over **SLIMRPC**, similar to slim-a2a-go / slim-a2a-python.
 
 ## Installation
@@ -133,7 +131,7 @@ dotnet test SlimA2A.sln
 
 ### Integration tests
 
-`tests/SlimA2A.IntegrationTests` drives every A2A RPC, including error paths, between a server and a client sharing one `SlimA2AConnection` to a real SLIM node. Without a reachable node these tests are skipped, so `dotnet test` stays green offline. CI runs them against the node pinned in `.github/workflows/ci.yml`. To run them locally, start a node with [`slimctl`](https://github.com/agntcy/slim) (no container needed) and run the tests in another terminal:
+`tests/SlimA2A.IntegrationTests` drives every A2A RPC, including error paths, between a server and a client sharing one `SlimA2AConnection` to a real SLIM node. Without a reachable node these tests are skipped, so `dotnet test` stays green offline. CI runs them against the node pinned in `.github/workflows/dotnet-build-and-test.yaml`. To run them locally, start a node with [`slimctl`](https://github.com/agntcy/slim) (no container needed) and run the tests in another terminal:
 
 ```bash
 slimctl slim start --config tests/SlimA2A.IntegrationTests/slim-node-config.yaml
