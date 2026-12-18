@@ -1,7 +1,5 @@
 # slim-a2a-go
 
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/agntcy/slim-a2a-go/badge)](https://scorecard.dev/viewer/?uri=github.com/agntcy/slim-a2a-go)
-
 SLIM RPC transport adapter for the [A2A protocol](https://a2a-protocol.org) in Go.
 
 `slim-a2a-go` lets agents built with [a2a-go](https://github.com/a2aproject/a2a-go) communicate
@@ -20,8 +18,8 @@ wire format is in use.
 
 | Package | A2A spec | Wire format |
 |---|---|---|
-| `github.com/agntcy/slim-a2a-go/a2aslimrpc/v0` | ≤ 0.3.x | `a2a-go/a2apb` (v0.3 proto) |
-| `github.com/agntcy/slim-a2a-go/a2aslimrpc/v1` | 1.0+ | `a2a-go/v2/a2apb/v1` (v1 proto) |
+| `github.com/a2aproject/experimental-cpb-slimrpc/libs/go/a2aslimrpc/v0` | ≤ 0.3.x | `a2a-go/a2apb` (v0.3 proto) |
+| `github.com/a2aproject/experimental-cpb-slimrpc/libs/go/a2aslimrpc/v1` | 1.0+ | `a2a-go/v2/a2apb/v1` (v1 proto) |
 
 A server can register both handlers simultaneously so that v0 and v1 clients can connect to the
 same agent (see `--a2a-version both` in the echo agent example).
@@ -45,7 +43,7 @@ slimctl slim start --endpoint 127.0.0.1:46357
 
 ```go
 import (
-    a2aslimrpc "github.com/agntcy/slim-a2a-go/a2aslimrpc/v1"
+    a2aslimrpc "github.com/a2aproject/experimental-cpb-slimrpc/libs/go/a2aslimrpc/v1"
     slim_bindings "github.com/agntcy/slim-bindings-go/v3"
     slim_rpc "github.com/agntcy/slim-bindings-go/v3/slim_rpc"
     "github.com/a2aproject/a2a-go/v2/a2asrv"
@@ -72,7 +70,7 @@ Using the `a2aclient` factory with `WithSLIMRPCTransport`:
 
 ```go
 import (
-    a2aslimrpc "github.com/agntcy/slim-a2a-go/a2aslimrpc/v1"
+    a2aslimrpc "github.com/a2aproject/experimental-cpb-slimrpc/libs/go/a2aslimrpc/v1"
     a2aclient "github.com/a2aproject/a2a-go/v2/a2aclient"
 )
 
@@ -226,10 +224,10 @@ metadata. The handler removes both from the call metadata
 
 | Import path | Description |
 |---|---|
-| `github.com/agntcy/slim-a2a-go/a2aslimrpc/v0` | Handler and Transport for A2A spec ≤ 0.3.x |
-| `github.com/agntcy/slim-a2a-go/a2aslimrpc/v1` | Handler and Transport for A2A spec 1.0+ |
-| `github.com/agntcy/slim-a2a-go/a2apb/v0` | Generated protobuf types for A2A v0.3.x (SLIM wire format) |
-| `github.com/agntcy/slim-a2a-go/a2apb/v1` | Generated protobuf types for A2A v1.0 (SLIM wire format) |
+| `github.com/a2aproject/experimental-cpb-slimrpc/libs/go/a2aslimrpc/v0` | Handler and Transport for A2A spec ≤ 0.3.x |
+| `github.com/a2aproject/experimental-cpb-slimrpc/libs/go/a2aslimrpc/v1` | Handler and Transport for A2A spec 1.0+ |
+| `github.com/a2aproject/experimental-cpb-slimrpc/libs/go/a2apb/v0` | Generated protobuf types for A2A v0.3.x (SLIM wire format) |
+| `github.com/a2aproject/experimental-cpb-slimrpc/libs/go/a2apb/v1` | Generated protobuf types for A2A v1.0 (SLIM wire format) |
 
 ## Development
 
@@ -249,4 +247,4 @@ that demonstrates the server, direct client, and factory-client patterns.
 
 ## API reference
 
-[![pkg.go.dev](https://pkg.go.dev/badge/github.com/agntcy/slim-a2a-go.svg)](https://pkg.go.dev/github.com/agntcy/slim-a2a-go)
+[![pkg.go.dev](https://pkg.go.dev/badge/github.com/a2aproject/experimental-cpb-slimrpc/libs/go.svg)](https://pkg.go.dev/github.com/a2aproject/experimental-cpb-slimrpc/libs/go)
