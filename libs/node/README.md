@@ -1,7 +1,5 @@
 # slim-a2a-node
 
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/agntcy/slim-a2a-node/badge)](https://scorecard.dev/viewer/?uri=github.com/agntcy/slim-a2a-node)
-
 A **SLIM (slimrpc) transport for the [A2A](https://github.com/a2aproject/A2A)
 protocol** in TypeScript. It lets A2A agents communicate over the SLIM network
 using SLIM identities for addressing and authentication, and plugs directly into
@@ -259,22 +257,20 @@ A `Taskfile.yaml` mirrors these (`task generate`, `task build`, `task test`, …
 
 ## Continuous integration
 
-[`.github/workflows/ci.yaml`](.github/workflows/ci.yaml) runs on pushes and PRs to
-`main`:
+[`.github/workflows/node-build-and-test.yaml`](../../.github/workflows/node-build-and-test.yaml)
+runs on pushes to `main` and on PRs that touch `libs/node/`:
 
 - **format** — Prettier check (standalone; no project install).
-- **codegen** — regenerates the stubs with the published slimrpc plugin and fails
-  on drift from what's committed.
 - **build-and-test** — type-check, build, and test on Node 18/20/22.
 
 ## Releasing
 
-[`.github/workflows/release.yaml`](.github/workflows/release.yaml) publishes to
-npm on a version tag. Push a tag matching `v<version>`:
+[`.github/workflows/node-release.yaml`](../../.github/workflows/node-release.yaml)
+publishes to npm on a version tag. Push a tag matching `node/v<version>`:
 
 ```sh
-git tag v0.1.0          # -> published as @latest
-git tag v0.1.0-alpha.1  # -> published as @alpha
+git tag node/v0.1.0          # -> published as @latest
+git tag node/v0.1.0-alpha.1  # -> published as @alpha
 git push origin --tags
 ```
 
