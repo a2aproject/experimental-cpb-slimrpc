@@ -74,13 +74,14 @@ https://a2a-protocol.org/bindings/experimental-slimrpc/v1
 
 ## Reference Implementations
 
-| Language | Repository | A2A versions |
-| :------- | :--------- | :----------- |
-| Go       | [github.com/agntcy/slim-a2a-go](https://github.com/agntcy/slim-a2a-go) | v0.3.0, v1.0.0 |
-| Python   | [github.com/agntcy/slim-a2a-python](https://github.com/agntcy/slim-a2a-python) | v0.3.0, v1.0.0 |
+| Language | Location | A2A versions |
+| :------- | :------- | :----------- |
+| Go       | [`libs/go`](libs/go) | v0.3.0, v1.0.0 |
+| Python   | [`libs/python`](libs/python) | v0.3.0, v1.0.0 |
+| Node.js  | [`libs/node`](libs/node) | |
+| Java     | [`libs/java`](libs/java) *(early development)* | |
+| .NET     | [`libs/dotnet`](libs/dotnet) | |
 | Rust     | [github.com/a2aproject/a2a-rs](https://github.com/a2aproject/a2a-rs/tree/main/a2a-slimrpc) | |
-| Java     | [github.com/agntcy/slim-a2a-java](https://github.com/agntcy/slim-a2a-java) *(early development)* | |
-| .NET     | [github.com/agntcy/slim-a2a-dotnet](https://github.com/agntcy/slim-a2a-dotnet) | |
 
 ## A2A Protocol
 
